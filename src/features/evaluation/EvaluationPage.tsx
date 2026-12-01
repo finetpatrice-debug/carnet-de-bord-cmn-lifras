@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -137,6 +137,8 @@ function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 }
 
+const EMPTY_THEORY_SHEET: CandidateTheoryExamSheet = {};
+
 export function EvaluationPage(): React.ReactElement {
   const { profile: activeEvaluator } = useAuth();
   const {
@@ -149,7 +151,7 @@ export function EvaluationPage(): React.ReactElement {
     recordFieldEvaluation,
   } = useAdminStore();
 
-  const [pendingTheoryDraft, setPendingTheoryDraft] = useState<{
+  const pendingTheoryDraftRef = useRef<{
     sheet: CandidateTheoryExamSheet;
     dirtyCodes: TheorySubjectCode[];
   }>({ sheet: {}, dirtyCodes: [] });
@@ -501,12 +503,12 @@ export function EvaluationPage(): React.ReactElement {
     if (
       selectedExamCode === 'EXAMEN_THEORIQUE' &&
       selectedCandidateId &&
-      pendingTheoryDraft.dirtyCodes.length > 0
+      pendingTheoryDraftRef.current.dirtyCodes.length > 0
     ) {
       const partial: CandidateTheoryExamSheet = {};
-      for (const code of pendingTheoryDraft.dirtyCodes) {
-        if (pendingTheoryDraft.sheet[code]) {
-          partial[code] = pendingTheoryDraft.sheet[code];
+      for (const code of pendingTheoryDraftRef.current.dirtyCodes) {
+        if (pendingTheoryDraftRef.current.sheet[code]) {
+          partial[code] = pendingTheoryDraftRef.current.sheet[code];
         }
       }
       if (Object.keys(partial).length > 0) {
@@ -516,7 +518,7 @@ export function EvaluationPage(): React.ReactElement {
           activeEvaluator?.id ?? 'mn-001'
         );
       }
-      setPendingTheoryDraft({ sheet: {}, dirtyCodes: [] });
+      pendingTheoryDraftRef.current = { sheet: {}, dirtyCodes: [] };
     }
 
     setGradesByCriterion({});
@@ -1008,7 +1010,7 @@ export function EvaluationPage(): React.ReactElement {
                   ? `${activeEvaluator.first_name} ${activeEvaluator.last_name}`
                   : ''
               }
-              savedSheet={theoryExamGrades[selectedCandidate.id] ?? {}}
+              savedSheet={theoryExamGrades[selectedCandidate.id] ?? EMPTY_THEORY_SHEET}
               onSaveSheet={(partial) =>
                 saveCandidateTheoryExamGrades(
                   selectedCandidate.id,
@@ -1016,9 +1018,9 @@ export function EvaluationPage(): React.ReactElement {
                   activeEvaluator?.id ?? 'mn-001'
                 )
               }
-              onDraftChange={(sheet, dirtyCodes) =>
-                setPendingTheoryDraft({ sheet, dirtyCodes })
-              }
+              onDraftChange={(sheet, dirtyCodes) => {
+                pendingTheoryDraftRef.current = { sheet, dirtyCodes };
+              }}
             />
           )}
 

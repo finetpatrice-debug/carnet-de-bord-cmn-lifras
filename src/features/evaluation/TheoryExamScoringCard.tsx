@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   THEORY_DISPENSE_NOTE,
   THEORY_DISPENSE_THRESHOLD,
@@ -23,7 +23,10 @@ interface TheoryExamScoringCardProps {
   defaultPresidentName: string;
   savedSheet: CandidateTheoryExamSheet;
   onSaveSheet: (partialSheet: CandidateTheoryExamSheet) => void;
-  onDraftChange?: (draftSheet: CandidateTheoryExamSheet, dirtyCodes: TheorySubjectCode[]) => void;
+  onDraftChange?: (
+    draftSheet: CandidateTheoryExamSheet,
+    dirtyCodes: TheorySubjectCode[]
+  ) => void;
 }
 
 const WHEEL_OPTIONS: number[] = [];
@@ -33,10 +36,22 @@ for (let v = 20; v >= 0; v -= 0.5) {
 
 function clampPoints(raw: string | number | null): number | null {
   if (raw === '' || raw === null || raw === undefined) return null;
-  const parsed = typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
+  const parsed =
+    typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
   if (!Number.isFinite(parsed)) return null;
-  const clamped = Math.max(0, Math.min(20, Math.round(parsed * 2) / 2));
-  return clamped;
+  return Math.max(0, Math.min(20, Math.round(parsed * 2) / 2));
+}
+
+function buildTextMap(
+  sheet: CandidateTheoryExamSheet
+): Record<TheorySubjectCode, string> {
+  const map = {} as Record<TheorySubjectCode, string>;
+  for (const subj of THEORY_EXAM_SUBJECTS) {
+    const pts = sheet[subj.code]?.points;
+    map[subj.code] =
+      pts !== null && pts !== undefined ? String(pts) : '';
+  }
+  return map;
 }
 
 export function TheoryExamScoringCard({
@@ -47,117 +62,168 @@ export function TheoryExamScoringCard({
   onSaveSheet,
   onDraftChange,
 }: TheoryExamScoringCardProps): React.ReactElement {
-  const [draft, setDraft] = useState<CandidateTheoryExamSheet>({});
-  const [dirtySubjects, setDirtySubjects] = useState<Set<TheorySubjectCode>>(
-    () => new Set()
+  const savedSheetSignature = useMemo(
+    () => JSON.stringify(savedSheet ?? {}),
+    [savedSheet]
   );
+
+  const [draft, setDraft] = useState<CandidateTheoryExamSheet>(
+    () => savedSheet ?? {}
+  );
+  const [pointsText, setPointsText] = useState<
+    Record<TheorySubjectCode, string>
+  >(() => buildTextMap(savedSheet ?? {}));
+  const [dirtySubjects, setDirtySubjects] = useState<TheorySubjectCode[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
-  // Recharge proprement la fiche existante quand on change de candidat ou qu'une synchro Supabase arrive
+  // Ne réinitialise la fiche que si on change de candidat ou si les données réellement enregistrées dans Supabase changent
   useEffect(() => {
-    setDraft(savedSheet ?? {});
-    setDirtySubjects(new Set());
+    const next = savedSheet ?? {};
+    setDraft(next);
+    setPointsText(buildTextMap(next));
+    setDirtySubjects([]);
     setSavedToast(null);
-  }, [candidateId, savedSheet]);
+    onDraftChange?.(next, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidateId, savedSheetSignature]);
 
-  const updateSubject = (
+  const commitDraftUpdate = (
     code: TheorySubjectCode,
-    updater: (prev: TheorySubjectEntry) => TheorySubjectEntry
+    nextEntry: TheorySubjectEntry
   ): void => {
     setSavedToast(null);
-    setDraft((prev) => {
-      const current: TheorySubjectEntry = prev[code] ?? {
-        points: null,
-        dispense: null,
-        president_name: '',
-      };
-      const updated = updater(current);
-      const nextDraft: CandidateTheoryExamSheet = {
+    const nextDraft: CandidateTheoryExamSheet = {
+      ...draft,
+      [code]: nextEntry,
+    };
+    const nextDirty = dirtySubjects.includes(code)
+      ? dirtySubjects
+      : [...dirtySubjects, code];
+    setDraft(nextDraft);
+    setDirtySubjects(nextDirty);
+    onDraftChange?.(nextDraft, nextDirty);
+  };
+
+  const applyResolvedPoints = (
+    code: TheorySubjectCode,
+    pts: number | null,
+    syncTextInput: boolean
+  ): void => {
+    const current: TheorySubjectEntry = draft[code] ?? {
+      points: null,
+      dispense: null,
+      president_name: '',
+    };
+    const autoDispense: 'OUI' | 'NON' | null =
+      pts === null
+        ? current.dispense
+        : pts >= THEORY_DISPENSE_THRESHOLD
+          ? 'OUI'
+          : 'NON';
+    const nextPresident =
+      current.president_name.trim().length > 0
+        ? current.president_name
+        : pts !== null || autoDispense !== null
+          ? defaultPresidentName
+          : '';
+
+    if (syncTextInput) {
+      setPointsText((prev) => ({
         ...prev,
-        [code]: {
-          ...updated,
-          president_name:
-            updated.president_name.trim().length > 0
-              ? updated.president_name
-              : updated.points !== null || updated.dispense !== null
-                ? defaultPresidentName
-                : '',
-          updated_at: new Date().toISOString(),
-        },
-      };
-      const nextDirty = new Set(dirtySubjects);
-      nextDirty.add(code);
-      setDirtySubjects(nextDirty);
-      onDraftChange?.(nextDraft, Array.from(nextDirty));
-      return nextDraft;
+        [code]: pts === null ? '' : String(pts),
+      }));
+    }
+
+    commitDraftUpdate(code, {
+      points: pts,
+      dispense: autoDispense,
+      president_name: nextPresident,
+      updated_at: new Date().toISOString(),
     });
   };
 
-  const handlePointsChange = (
+  const handleManualInputChange = (
     code: TheorySubjectCode,
-    raw: string | number | null
+    rawText: string
   ): void => {
-    const pts = clampPoints(raw);
-    updateSubject(code, (prev) => ({
+    setPointsText((prev) => ({ ...prev, [code]: rawText }));
+    const trimmed = rawText.trim();
+    if (trimmed === '') {
+      applyResolvedPoints(code, null, false);
+      return;
+    }
+    const pts = clampPoints(trimmed);
+    if (pts !== null) {
+      applyResolvedPoints(code, pts, false);
+    }
+  };
+
+  const handleManualInputBlur = (code: TheorySubjectCode): void => {
+    const pts = draft[code]?.points ?? null;
+    setPointsText((prev) => ({
       ...prev,
-      points: pts,
-      dispense:
-        pts === null
-          ? prev.dispense
-          : pts >= THEORY_DISPENSE_THRESHOLD
-            ? 'OUI'
-            : 'NON',
+      [code]: pts === null ? '' : String(pts),
     }));
+  };
+
+  const handleWheelChange = (code: TheorySubjectCode, rawVal: string): void => {
+    const pts = clampPoints(rawVal);
+    applyResolvedPoints(code, pts, true);
   };
 
   const handleStepPoints = (code: TheorySubjectCode, delta: number): void => {
     const existing = draft[code]?.points;
     const base = existing !== null && existing !== undefined ? existing : 10;
-    handlePointsChange(code, base + delta);
+    const pts = clampPoints(base + delta);
+    applyResolvedPoints(code, pts, true);
   };
 
   const handleDispenseToggle = (
     code: TheorySubjectCode,
     choice: 'OUI' | 'NON'
   ): void => {
-    updateSubject(code, (prev) => ({
-      ...prev,
-      dispense: prev.dispense === choice ? null : choice,
-    }));
+    const current: TheorySubjectEntry = draft[code] ?? {
+      points: null,
+      dispense: null,
+      president_name: '',
+    };
+    const nextDispense = current.dispense === choice ? null : choice;
+    const nextPresident =
+      current.president_name.trim().length > 0
+        ? current.president_name
+        : nextDispense !== null
+          ? defaultPresidentName
+          : '';
+
+    commitDraftUpdate(code, {
+      ...current,
+      dispense: nextDispense,
+      president_name: nextPresident,
+      updated_at: new Date().toISOString(),
+    });
   };
 
   const handlePresidentNameChange = (
     code: TheorySubjectCode,
     name: string
   ): void => {
-    setSavedToast(null);
-    setDraft((prev) => {
-      const current: TheorySubjectEntry = prev[code] ?? {
-        points: null,
-        dispense: null,
-        president_name: '',
-      };
-      const nextDraft: CandidateTheoryExamSheet = {
-        ...prev,
-        [code]: {
-          ...current,
-          president_name: name,
-          updated_at: new Date().toISOString(),
-        },
-      };
-      const nextDirty = new Set(dirtySubjects);
-      nextDirty.add(code);
-      setDirtySubjects(nextDirty);
-      onDraftChange?.(nextDraft, Array.from(nextDirty));
-      return nextDraft;
+    const current: TheorySubjectEntry = draft[code] ?? {
+      points: null,
+      dispense: null,
+      president_name: '',
+    };
+    commitDraftUpdate(code, {
+      ...current,
+      president_name: name,
+      updated_at: new Date().toISOString(),
     });
   };
 
   const handleSaveOnlyTheory = (): void => {
     const partial: CandidateTheoryExamSheet = {};
     const codesToSave =
-      dirtySubjects.size > 0
-        ? Array.from(dirtySubjects)
+      dirtySubjects.length > 0
+        ? dirtySubjects
         : (Object.keys(draft) as TheorySubjectCode[]);
     for (const code of codesToSave) {
       if (draft[code]) {
@@ -166,7 +232,7 @@ export function TheoryExamScoringCard({
     }
     if (Object.keys(partial).length === 0) return;
     onSaveSheet(partial);
-    setDirtySubjects(new Set());
+    setDirtySubjects([]);
     onDraftChange?.(draft, []);
     setSavedToast(
       `Cotations théoriques enregistrées sur Supabase pour ${candidateName}.`
@@ -220,7 +286,7 @@ export function TheoryExamScoringCard({
                 const pts = entry?.points ?? null;
                 const disp = entry?.dispense ?? null;
                 const presName = entry?.president_name ?? '';
-                const isDirty = dirtySubjects.has(subj.code);
+                const isDirty = dirtySubjects.includes(subj.code);
 
                 return (
                   <tr
@@ -244,16 +310,15 @@ export function TheoryExamScoringCard({
                           −
                         </button>
                         <input
-                          type="number"
-                          min={0}
-                          max={20}
-                          step={0.5}
+                          type="text"
+                          inputMode="decimal"
                           placeholder="—"
                           aria-label={`Points sur 20 pour ${subj.label}`}
-                          value={pts === null ? '' : String(pts)}
+                          value={pointsText[subj.code] ?? ''}
                           onChange={(e) =>
-                            handlePointsChange(subj.code, e.target.value)
+                            handleManualInputChange(subj.code, e.target.value)
                           }
+                          onBlur={() => handleManualInputBlur(subj.code)}
                           className="h-8 w-14 rounded-md border border-slate-300 bg-white px-1.5 text-center font-mono text-xs font-bold text-slate-900 focus:border-sky-500 focus:outline-none"
                         />
                         <button
@@ -272,11 +337,11 @@ export function TheoryExamScoringCard({
                           title="Choisir à la roulette (0 à 20)"
                           value={pts === null ? '' : String(pts)}
                           onChange={(e) =>
-                            handlePointsChange(subj.code, e.target.value)
+                            handleWheelChange(subj.code, e.target.value)
                           }
-                          className="ml-1 h-8 rounded-md border border-slate-300 bg-white px-1 font-mono text-[11px] font-semibold text-slate-700 focus:border-sky-500 focus:outline-none"
+                          className="ml-1 h-8 rounded-md border border-slate-300 bg-white px-1.5 font-mono text-[11px] font-semibold text-slate-700 focus:border-sky-500 focus:outline-none"
                         >
-                          <option value="">▾</option>
+                          <option value="">Roulette ▾</option>
                           {WHEEL_OPTIONS.map((val) => (
                             <option key={val} value={String(val)}>
                               {String(val).replace('.', ',')} / 20
@@ -339,14 +404,15 @@ export function TheoryExamScoringCard({
               {THEORY_DISPENSE_NOTE}
             </p>
             <p className="text-[11px] text-slate-500">
-              Chaque président peut encoder sa matière indépendamment sans écraser les autres résultats.
+              Chaque président peut encoder sa matière indépendamment sans écraser
+              les autres résultats.
             </p>
           </div>
           <Button
             type="button"
             size="sm"
             onClick={handleSaveOnlyTheory}
-            disabled={dirtySubjects.size === 0 && filledCount === 0}
+            disabled={dirtySubjects.length === 0 && filledCount === 0}
             className="bg-sky-600 text-white hover:bg-sky-700"
           >
             <Save className="h-3.5 w-3.5" />
