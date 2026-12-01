@@ -1086,8 +1086,8 @@ export function EvaluationPage(): React.ReactElement {
               4. Débriefing Constructif Obligatoire & Dictée Vocale (fr-BE)
             </CardTitle>
             <CardDescription>
-              Utilisez le bouton microphone pour dicter vos observations à chaud au
-              sortir de l’eau (colonnes <code>DE</code> et <code>DD</code>).
+              Utilisez le bouton microphone pour dicter vos observations à chaud
+              (colonnes <code>DE</code> et <code>DD</code>).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
