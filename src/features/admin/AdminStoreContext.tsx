@@ -6,6 +6,11 @@ import type {
   EvaluationScore,
   Profile,
 } from '@/domain/types';
+import type {
+  CandidateTheoryExamSheet,
+  TheoryExamGradesByCandidate,
+  TheorySubjectCode,
+} from '@/domain/theoryExam';
 import {
   buildSampleGoldenWorkbookBuffer,
   parseCmnExcelWorkbook,
@@ -31,6 +36,12 @@ interface AdminStoreContextValue {
   evaluationScores: EvaluationScore[];
   auditLogs: AuditLog[];
   archivedProfiles: Profile[];
+  theoryExamGrades: TheoryExamGradesByCandidate;
+  saveCandidateTheoryExamGrades: (
+    candidateId: string,
+    partialSheet: CandidateTheoryExamSheet,
+    actorId: string
+  ) => void;
   addAliasToMn: (mnProfileId: string, alias: string) => void;
   importCandidateWorkbookData: (payload: {
     candidateProfile: Profile;
@@ -541,6 +552,7 @@ const STORAGE_KEYS = {
   AUDIT_LOGS: 'cmn_lifras_audit_logs_v1',
   DELETED_PROFILES: 'cmn_lifras_deleted_profiles_v1',
   ARCHIVED_PROFILES: 'cmn_lifras_archived_profiles_v1',
+  THEORY_EXAM_GRADES: 'cmn_lifras_theory_exam_grades_v1',
 } as const;
 
 function loadAndMergeById<T extends { id: string }>(
@@ -677,6 +689,32 @@ function mergeScoresArrays(
   return Array.from(byKey.values());
 }
 
+function mergeTheoryExamGrades(
+  base: TheoryExamGradesByCandidate,
+  incoming: TheoryExamGradesByCandidate
+): TheoryExamGradesByCandidate {
+  const result: TheoryExamGradesByCandidate = { ...base };
+  for (const [candId, incSheet] of Object.entries(incoming)) {
+    if (!incSheet || typeof incSheet !== 'object') continue;
+    const prevSheet = result[candId] ?? {};
+    const mergedSheet: CandidateTheoryExamSheet = { ...prevSheet };
+    for (const [subjKey, incEntry] of Object.entries(incSheet)) {
+      const code = subjKey as TheorySubjectCode;
+      if (!incEntry || typeof incEntry !== 'object') continue;
+      const prevEntry = mergedSheet[code];
+      if (!prevEntry) {
+        mergedSheet[code] = incEntry;
+      } else {
+        const prevTs = Date.parse(prevEntry.updated_at || '') || 0;
+        const incTs = Date.parse(incEntry.updated_at || '') || 0;
+        mergedSheet[code] = incTs >= prevTs ? incEntry : prevEntry;
+      }
+    }
+    result[candId] = mergedSheet;
+  }
+  return result;
+}
+
 const AdminStoreContext = createContext<AdminStoreContextValue | undefined>(undefined);
 
 export function AdminStoreProvider({
@@ -720,6 +758,13 @@ export function AdminStoreProvider({
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() =>
     loadFromStorage(STORAGE_KEYS.AUDIT_LOGS, [])
   );
+  const [theoryExamGrades, setTheoryExamGrades] =
+    useState<TheoryExamGradesByCandidate>(() =>
+      loadFromStorage<TheoryExamGradesByCandidate>(
+        STORAGE_KEYS.THEORY_EXAM_GRADES,
+        {}
+      )
+    );
 
   // Refs toujours à jour pour que la réconciliation cloud lise l'état courant (jamais périmé)
   const mnRef = useRef<Profile[]>(mnDirectory);
@@ -732,6 +777,8 @@ export function AdminStoreProvider({
   scoresRef.current = evaluationScores;
   const auditLogsRef = useRef<AuditLog[]>(auditLogs);
   auditLogsRef.current = auditLogs;
+  const theoryExamGradesRef = useRef<TheoryExamGradesByCandidate>(theoryExamGrades);
+  theoryExamGradesRef.current = theoryExamGrades;
 
   // Drapeaux pour éviter les boucles de ré-émission lors d'une réception Realtime depuis Supabase
   const isApplyingRemoteRef = useRef<boolean>(false);
@@ -752,6 +799,24 @@ export function AdminStoreProvider({
   };
 
   const applyRemoteRow = (key: string, payload: unknown): void => {
+    if (
+      key === 'theory_exam_grades' &&
+      payload &&
+      typeof payload === 'object' &&
+      !Array.isArray(payload)
+    ) {
+      isApplyingRemoteRef.current = true;
+      try {
+        setTheoryExamGrades((prev) =>
+          mergeTheoryExamGrades(prev, payload as TheoryExamGradesByCandidate)
+        );
+      } finally {
+        setTimeout(() => {
+          isApplyingRemoteRef.current = false;
+        }, 150);
+      }
+      return;
+    }
     if (!Array.isArray(payload)) return;
     isApplyingRemoteRef.current = true;
     try {
@@ -980,6 +1045,20 @@ export function AdminStoreProvider({
       void pushKeyToCloud('candidates', candidates);
     }
   }, [candidates]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.THEORY_EXAM_GRADES,
+        JSON.stringify(theoryExamGrades)
+      );
+    } catch {
+      // Ignore quota errors
+    }
+    if (hasHydratedCloudRef.current) {
+      void pushKeyToCloud('theory_exam_grades', theoryExamGrades);
+    }
+  }, [theoryExamGrades]);
 
   useEffect(() => {
     try {
@@ -1419,6 +1498,59 @@ export function AdminStoreProvider({
     }
   };
 
+  const saveCandidateTheoryExamGrades = (
+    candidateId: string,
+    partialSheet: CandidateTheoryExamSheet,
+    actorId: string
+  ): void => {
+    const nowIso = new Date().toISOString();
+    const stampedPartial: CandidateTheoryExamSheet = {};
+    for (const [key, entry] of Object.entries(partialSheet)) {
+      if (!entry) continue;
+      stampedPartial[key as TheorySubjectCode] = {
+        points: entry.points,
+        dispense: entry.dispense,
+        president_name: entry.president_name.trim(),
+        updated_at: entry.updated_at || nowIso,
+      };
+    }
+
+    const updatedMap = mergeTheoryExamGrades(theoryExamGradesRef.current, {
+      [candidateId]: stampedPartial,
+    });
+    setTheoryExamGrades(updatedMap);
+
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.THEORY_EXAM_GRADES,
+        JSON.stringify(updatedMap)
+      );
+    } catch {
+      // Ignore quota errors
+    }
+
+    if (isSupabaseConfigured) {
+      void supabase.from('cmn_shared_state').upsert({
+        key: 'theory_exam_grades',
+        payload: updatedMap,
+        updated_at: nowIso,
+      });
+    }
+
+    const auditEntry: AuditLog = {
+      id: `audit-theory-${Date.now()}`,
+      actor_id: actorId,
+      action: 'UPDATE_THEORY_GRADES',
+      entity_type: 'theory_exam_grades',
+      entity_id: candidateId,
+      previous_value: theoryExamGradesRef.current[candidateId] ?? {},
+      new_value: updatedMap[candidateId] ?? {},
+      reason: 'Encodage des cotations /20 et dispenses de l’examen théorique',
+      created_at: nowIso,
+    };
+    setAuditLogs((prev) => [auditEntry, ...prev]);
+  };
+
   return (
     <AdminStoreContext.Provider
       value={{
@@ -1428,6 +1560,8 @@ export function AdminStoreProvider({
         evaluationScores,
         auditLogs,
         archivedProfiles,
+        theoryExamGrades,
+        saveCandidateTheoryExamGrades,
         addAliasToMn,
         importCandidateWorkbookData,
         applyReclassification,

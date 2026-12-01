@@ -23,6 +23,11 @@ import {
   type Profile,
 } from '@/domain/types';
 import { useSpeechDictation } from './useSpeechDictation';
+import { TheoryExamScoringCard } from './TheoryExamScoringCard';
+import type {
+  CandidateTheoryExamSheet,
+  TheorySubjectCode,
+} from '@/domain/theoryExam';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -139,8 +144,15 @@ export function EvaluationPage(): React.ReactElement {
     mnDirectory: storeEvaluators,
     evaluations: storeEvaluations,
     evaluationScores: storeEvaluationScores,
+    theoryExamGrades,
+    saveCandidateTheoryExamGrades,
     recordFieldEvaluation,
   } = useAdminStore();
+
+  const [pendingTheoryDraft, setPendingTheoryDraft] = useState<{
+    sheet: CandidateTheoryExamSheet;
+    dirtyCodes: TheorySubjectCode[];
+  }>({ sheet: {}, dirtyCodes: [] });
 
   // Lecture Offline-First depuis IndexedDB (Dexie) avec repli immédiat sur le store en mémoire
   const cachedCandidates = useLiveQuery(() => offlineDb.candidates.toArray(), []);
@@ -484,6 +496,29 @@ export function EvaluationPage(): React.ReactElement {
     );
 
     setSubmitting(false);
+
+    // Si des cotations théoriques (/20) ont aussi été saisies sur #6 Examen théorique, les enregistrer en même temps
+    if (
+      selectedExamCode === 'EXAMEN_THEORIQUE' &&
+      selectedCandidateId &&
+      pendingTheoryDraft.dirtyCodes.length > 0
+    ) {
+      const partial: CandidateTheoryExamSheet = {};
+      for (const code of pendingTheoryDraft.dirtyCodes) {
+        if (pendingTheoryDraft.sheet[code]) {
+          partial[code] = pendingTheoryDraft.sheet[code];
+        }
+      }
+      if (Object.keys(partial).length > 0) {
+        saveCandidateTheoryExamGrades(
+          selectedCandidateId,
+          partial,
+          activeEvaluator?.id ?? 'mn-001'
+        );
+      }
+      setPendingTheoryDraft({ sheet: {}, dirtyCodes: [] });
+    }
+
     setGradesByCriterion({});
     setStrengthsComment('');
     setImprovementsComment('');
@@ -827,9 +862,11 @@ export function EvaluationPage(): React.ReactElement {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
             {OFFICIAL_EXAM_TYPES.map((exam) => {
-              const count = criteriaList.filter(
+              const baseCount = criteriaList.filter(
                 (c) => c.exam_code === exam.code && c.is_active
               ).length;
+              const count =
+                exam.code === 'EXAMEN_THEORIQUE' ? baseCount + 1 : baseCount;
               const isSelected = exam.code === selectedExamCode;
               const history = examHistorySummaryMap.get(exam.code);
               return (
@@ -961,6 +998,30 @@ export function EvaluationPage(): React.ReactElement {
 
         {/* 4. Grille d'évaluation dynamique regroupée par pilier de compétence */}
         <div className="space-y-4">
+          {/* Tableau spécifique des cotations /20 et dispenses pour #6 Examen théorique (au-dessus de FORMATEUR et CONNAISSANCES) */}
+          {selectedExamCode === 'EXAMEN_THEORIQUE' && selectedCandidate && (
+            <TheoryExamScoringCard
+              candidateId={selectedCandidate.id}
+              candidateName={`${selectedCandidate.first_name} ${selectedCandidate.last_name}`}
+              defaultPresidentName={
+                activeEvaluator
+                  ? `${activeEvaluator.first_name} ${activeEvaluator.last_name}`
+                  : ''
+              }
+              savedSheet={theoryExamGrades[selectedCandidate.id] ?? {}}
+              onSaveSheet={(partial) =>
+                saveCandidateTheoryExamGrades(
+                  selectedCandidate.id,
+                  partial,
+                  activeEvaluator?.id ?? 'mn-001'
+                )
+              }
+              onDraftChange={(sheet, dirtyCodes) =>
+                setPendingTheoryDraft({ sheet, dirtyCodes })
+              }
+            />
+          )}
+
           {criteriaGroupedByPillar.map((group) => (
             <Card key={group.pillarCode} className="overflow-hidden border-slate-200">
               <CardHeader className="border-b bg-slate-900 py-3 text-white">

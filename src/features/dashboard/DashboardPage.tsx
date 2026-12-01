@@ -34,6 +34,10 @@ import {
   type Profile,
 } from '@/domain/types';
 import {
+  THEORY_DISPENSE_NOTE,
+  THEORY_EXAM_SUBJECTS,
+} from '@/domain/theoryExam';
+import {
   buildEvaluatorCrossMatrix,
   buildPillarChronologicalSeries,
   getPillarStatusVisuals,
@@ -182,8 +186,13 @@ function renderWrappedRadarTick(
 export function DashboardPage(): React.ReactElement {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const { candidates, mnDirectory, evaluations, evaluationScores } =
-    useAdminStore();
+  const {
+    candidates,
+    mnDirectory,
+    evaluations,
+    evaluationScores,
+    theoryExamGrades,
+  } = useAdminStore();
 
   const isCandidateSelf = profile?.role === 'CMN_CANDIDATE';
 
@@ -935,6 +944,101 @@ export function DashboardPage(): React.ReactElement {
               </CardContent>
             </Card>
           </div>
+
+          {/* Récapitulatif des Cotations & Dispenses de l'Examen Théorique (/20) si au moins une matière est encodée */}
+          {(() => {
+            const sheet = theoryExamGrades[activeCandidate.id] ?? {};
+            const hasAny = THEORY_EXAM_SUBJECTS.some((s) => {
+              const e = sheet[s.code];
+              return (
+                e &&
+                (e.points !== null ||
+                  e.dispense !== null ||
+                  e.president_name.trim().length > 0)
+              );
+            });
+            if (!hasAny) return null;
+
+            const dispensesCount = THEORY_EXAM_SUBJECTS.filter(
+              (s) => sheet[s.code]?.dispense === 'OUI'
+            ).length;
+
+            return (
+              <Card className="overflow-hidden border-slate-200">
+                <CardHeader className="border-b bg-slate-900 py-3 text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-sky-500 text-white">THÉORIE</Badge>
+                      <CardTitle className="text-sm font-bold text-white">
+                        COTATIONS DE L’EXAMEN THÉORIQUE
+                      </CardTitle>
+                    </div>
+                    <span className="text-xs text-slate-300">
+                      {dispensesCount} / {THEORY_EXAM_SUBJECTS.length} dispense(s)
+                      acquise(s)
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          <th className="px-4 py-2.5 whitespace-nowrap">
+                            Matières
+                          </th>
+                          <th className="px-4 py-2.5 text-center whitespace-nowrap">
+                            Points
+                          </th>
+                          <th className="px-4 py-2.5 text-center whitespace-nowrap">
+                            Dispenses
+                          </th>
+                          <th className="px-4 py-2.5 whitespace-nowrap">
+                            Président de matière
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {THEORY_EXAM_SUBJECTS.map((subj) => {
+                          const entry = sheet[subj.code];
+                          return (
+                            <tr key={subj.code} className="hover:bg-slate-50">
+                              <td className="px-4 py-2.5 font-bold text-slate-900 whitespace-nowrap">
+                                {subj.label}
+                              </td>
+                              <td className="px-4 py-2.5 text-center font-mono font-bold text-slate-900 whitespace-nowrap">
+                                {entry?.points !== null &&
+                                entry?.points !== undefined
+                                  ? `${String(entry.points).replace('.', ',')} / 20`
+                                  : '— / 20'}
+                              </td>
+                              <td className="px-4 py-2.5 text-center whitespace-nowrap">
+                                {entry?.dispense === 'OUI' ? (
+                                  <Badge className="bg-emerald-600 text-white">
+                                    OUI
+                                  </Badge>
+                                ) : entry?.dispense === 'NON' ? (
+                                  <Badge variant="destructive">NON</Badge>
+                                ) : (
+                                  <span className="text-slate-400">—</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap">
+                                {entry?.president_name?.trim() || '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-700">
+                    {THEORY_DISPENSE_NOTE}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
         </div>
       )}
 
