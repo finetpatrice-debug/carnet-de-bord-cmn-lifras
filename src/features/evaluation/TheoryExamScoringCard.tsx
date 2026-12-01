@@ -29,17 +29,14 @@ interface TheoryExamScoringCardProps {
   ) => void;
 }
 
-const WHEEL_OPTIONS: number[] = [];
-for (let v = 20; v >= 0; v -= 0.5) {
-  WHEEL_OPTIONS.push(v);
-}
+const MAX_THEORY_POINTS = 20;
 
 function clampPoints(raw: string | number | null): number | null {
   if (raw === '' || raw === null || raw === undefined) return null;
   const parsed =
     typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
   if (!Number.isFinite(parsed)) return null;
-  return Math.max(0, Math.min(20, Math.round(parsed * 2) / 2));
+  return Math.max(0, Math.min(MAX_THEORY_POINTS, Math.round(parsed * 2) / 2));
 }
 
 function buildTextMap(
@@ -166,11 +163,6 @@ export function TheoryExamScoringCard({
     }));
   };
 
-  const handleWheelChange = (code: TheorySubjectCode, rawVal: string): void => {
-    const pts = clampPoints(rawVal);
-    applyResolvedPoints(code, pts, true);
-  };
-
   const handleStepPoints = (code: TheorySubjectCode, delta: number): void => {
     const existing = draft[code]?.points;
     const base = existing !== null && existing !== undefined ? existing : 10;
@@ -283,7 +275,6 @@ export function TheoryExamScoringCard({
             <tbody className="divide-y divide-slate-200">
               {THEORY_EXAM_SUBJECTS.map((subj) => {
                 const entry = draft[subj.code];
-                const pts = entry?.points ?? null;
                 const disp = entry?.dispense ?? null;
                 const presName = entry?.president_name ?? '';
                 const isDirty = dirtySubjects.includes(subj.code);
@@ -332,22 +323,6 @@ export function TheoryExamScoringCard({
                         <span className="font-mono font-bold text-slate-500 pl-0.5">
                           /20
                         </span>
-                        <select
-                          aria-label={`Roulette de points pour ${subj.label}`}
-                          title="Choisir à la roulette (0 à 20)"
-                          value={pts === null ? '' : String(pts)}
-                          onChange={(e) =>
-                            handleWheelChange(subj.code, e.target.value)
-                          }
-                          className="ml-1 h-8 rounded-md border border-slate-300 bg-white px-1.5 font-mono text-[11px] font-semibold text-slate-700 focus:border-sky-500 focus:outline-none"
-                        >
-                          <option value="">Roulette ▾</option>
-                          {WHEEL_OPTIONS.map((val) => (
-                            <option key={val} value={String(val)}>
-                              {String(val).replace('.', ',')} / 20
-                            </option>
-                          ))}
-                        </select>
                       </div>
                     </td>
 
