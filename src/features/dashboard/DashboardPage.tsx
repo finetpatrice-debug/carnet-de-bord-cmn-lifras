@@ -404,7 +404,7 @@ export function DashboardPage(): React.ReactElement {
             <div className="flex flex-wrap items-center gap-2">
               <Users className="h-5 w-5 text-sky-700" />
               <h1 className="text-lg font-extrabold text-slate-900">
-                Candidats CMN — Promotion en cours
+                Candidats Moniteurs Nationaux — Promotion en cours
               </h1>
               <Badge className="bg-sky-600 text-white text-xs">
                 {candidates.length} candidat{candidates.length > 1 ? 's' : ''}
