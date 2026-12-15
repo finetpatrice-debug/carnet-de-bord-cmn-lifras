@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.5';
+export const APP_VERSION = 'v2.1.6';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {
@@ -168,16 +168,18 @@ export const OFFICIAL_CRITERIA: Criterion[] = [
   { id: 25, excel_col: 'AG', exam_code: 'FORMATION_MF_REG', pillar_code: 'CONNAISSANCES', order_in_exam: 10, question_text: "Le CMN a-t-il les connaissances théoriques et/ou compétences techniques pour former un CMF ?", is_active: true },
   { id: 26, excel_col: 'AH', exam_code: 'FORMATION_MF_REG', pillar_code: 'CONNAISSANCES', order_in_exam: 11, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ?", is_active: true },
 
-  // 4. STAGE_EXPERIENCE (Colonnes AI à AQ — 9 critères)
+  // 4. STAGE_EXPERIENCE (Colonnes AI à AQ + DP1/DP2 — 10 critères actifs ; AJ désactivé)
   { id: 27, excel_col: 'AI', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 1, question_text: "Le CMN démontre-t-il la prestance attendue d'un MN ?", is_active: true },
-  { id: 28, excel_col: 'AJ', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN a-t-il la capacité de prendre des décisions et de les justifier ?", is_active: true },
-  { id: 29, excel_col: 'AK', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 3, question_text: "Le CMN démontre-t-il ses capacités à diriger un groupe important de plongeurs et de moniteurs ?", is_active: true },
-  { id: 30, excel_col: 'AL', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 4, question_text: "Les briefings du CMN sont-ils clairs, compréhensibles et complets ?", is_active: true },
-  { id: 31, excel_col: 'AM', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 5, question_text: "Le CMN a-t-il les capacités à organiser la sécurité d'un évènement de grande ampleur ?", is_active: true },
-  { id: 32, excel_col: 'AN', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 6, question_text: "Le CMN a-t-il les capacités à gérer un incident (ou accident) simulé dans son organisation ?", is_active: true },
-  { id: 33, excel_col: 'AO', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 7, question_text: "À la fin de la plongée, le CMN s'inquiète-t-il des résultats des exercices et des incidents éventuels dans les palanquées ?", is_active: true },
-  { id: 34, excel_col: 'AP', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'CONNAISSANCES', order_in_exam: 8, question_text: "Le CMN a-t-il les connaissances théoriques et/ou compétences techniques pour former un moniteur ?", is_active: true },
-  { id: 35, excel_col: 'AQ', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'CONNAISSANCES', order_in_exam: 9, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ainsi que les règles locales ?", is_active: true },
+  { id: 28, excel_col: 'AJ', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN a-t-il la capacité de prendre des décisions et de les justifier ?", is_active: false },
+  { id: 110, excel_col: 'DP1', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN fait-il preuve d'autorité naturelle, de calme et de prestance dans son rôle de Directeur de plongée ?", is_active: true },
+  { id: 111, excel_col: 'DP2', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 3, question_text: "Le CMN communique-t-il clairement les consignes et sait-il trancher en cas d'imprévu ou d'adaptation de plongée ?", is_active: true },
+  { id: 29, excel_col: 'AK', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'LEADERSHIP', order_in_exam: 4, question_text: "Le CMN démontre-t-il ses capacités à diriger un groupe important de plongeurs et de moniteurs ?", is_active: true },
+  { id: 30, excel_col: 'AL', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 5, question_text: "Les briefings du CMN sont-ils clairs, compréhensibles et complets ?", is_active: true },
+  { id: 31, excel_col: 'AM', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 6, question_text: "Le CMN a-t-il les capacités à organiser la sécurité d'un évènement de grande ampleur ?", is_active: true },
+  { id: 32, excel_col: 'AN', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 7, question_text: "Le CMN a-t-il les capacités à gérer un incident (ou accident) simulé dans son organisation ?", is_active: true },
+  { id: 33, excel_col: 'AO', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'ORGANISATEUR', order_in_exam: 8, question_text: "À la fin de la plongée, le CMN s'inquiète-t-il des résultats des exercices et des incidents éventuels dans les palanquées ?", is_active: true },
+  { id: 34, excel_col: 'AP', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'CONNAISSANCES', order_in_exam: 9, question_text: "Le CMN a-t-il les connaissances théoriques et/ou compétences techniques pour former un moniteur ?", is_active: true },
+  { id: 35, excel_col: 'AQ', exam_code: 'STAGE_EXPERIENCE', pillar_code: 'CONNAISSANCES', order_in_exam: 10, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ainsi que les règles locales ?", is_active: true },
 
   // 5. TRAVAIL_POLE (Colonnes AR à AW — 6 critères)
   { id: 36, excel_col: 'AR', exam_code: 'TRAVAIL_POLE', pillar_code: 'CONCEPTION', order_in_exam: 1, question_text: "Le CMN démontre-t-il ses capacités à travailler en équipe ?", is_active: true },

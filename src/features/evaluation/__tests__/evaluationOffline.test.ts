@@ -9,7 +9,7 @@ describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille 
       COURS_MF: 8,
       PEDA_AM_MC: 7,
       FORMATION_MF_REG: 11,
-      STAGE_EXPERIENCE: 9,
+      STAGE_EXPERIENCE: 10,
       TRAVAIL_POLE: 6,
       EXAMEN_THEORIQUE: 2,
       GESTION_DEBAT: 8,
@@ -28,7 +28,7 @@ describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille 
       sumAll += activeForExam.length;
     }
 
-    expect(sumAll).toBe(104);
+    expect(sumAll).toBe(105);
   });
 
   it('2. Calcule en temps réel la moyenne Iso-Excel lors de la saisie tactile avec prise en compte de NE', () => {

@@ -331,12 +331,10 @@ export function computeCandidateScoreboard(
     );
   }
 
-  // 2. Indexer les critères actifs par ID
+  // 2. Indexer tous les critères par ID (y compris les critères archivés is_active=false pour préserver l'historique Iso-Excel)
   const criterionById = new Map<number, Criterion>();
   for (const crit of criteria) {
-    if (crit.is_active) {
-      criterionById.set(crit.id, crit);
-    }
+    criterionById.set(crit.id, crit);
   }
 
   // 3. Initialiser la matrice de distributions pour chaque épreuve
