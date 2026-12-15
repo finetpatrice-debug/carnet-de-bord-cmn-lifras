@@ -239,6 +239,12 @@ export function EvaluationPage(): React.ReactElement {
     setImprovementsComment((prev) => (prev ? `${prev} ${chunk}` : chunk));
   });
 
+  const [validationPopup, setValidationPopup] = useState<{
+    cardLabel: string;
+    candidateName: string;
+    mode: 'SYNCED' | 'QUEUED_OFFLINE';
+  } | null>(null);
+
   // Évaluations déjà existantes (import Excel + terrain) pour le candidat sélectionné
   const candidateExistingEvals = useMemo(
     () =>
@@ -521,17 +527,37 @@ export function EvaluationPage(): React.ReactElement {
     setStrengthsComment('');
     setImprovementsComment('');
 
+    const validatedExamMeta = OFFICIAL_EXAM_TYPES.find(
+      (ex) => ex.code === selectedExamCode
+    );
+    const cardLabel = validatedExamMeta
+      ? `#${validatedExamMeta.display_order} ${validatedExamMeta.short_title}`
+      : selectedExamCode;
+    const candidateFullName = selectedCandidate
+      ? `${selectedCandidate.first_name} ${selectedCandidate.last_name}`.trim()
+      : 'le candidat';
+
     if (result.mode === 'QUEUED_OFFLINE') {
       setSubmissionFeedback({
         type: 'QUEUED_OFFLINE',
         message:
           "Évaluation enregistrée hors-ligne dans IndexedDB (outbox_evaluations). Le badge « En attente de réseau » s'est mis à jour et synchronisera automatiquement dès le retour de la connexion.",
       });
+      setValidationPopup({
+        cardLabel,
+        candidateName: candidateFullName,
+        mode: 'QUEUED_OFFLINE',
+      });
     } else {
       setSubmissionFeedback({
         type: 'SYNCED',
         message:
           'Évaluation terrain publiée et synchronisée avec succès.',
+      });
+      setValidationPopup({
+        cardLabel,
+        candidateName: candidateFullName,
+        mode: 'SYNCED',
       });
     }
   };
@@ -1007,13 +1033,18 @@ export function EvaluationPage(): React.ReactElement {
                   : ''
               }
               savedSheet={theoryExamGrades[selectedCandidate.id] ?? EMPTY_THEORY_SHEET}
-              onSaveSheet={(partial) =>
+              onSaveSheet={(partial) => {
                 saveCandidateTheoryExamGrades(
                   selectedCandidate.id,
                   partial,
                   activeEvaluator?.id ?? 'mn-001'
-                )
-              }
+                );
+                setValidationPopup({
+                  cardLabel: '#6 Examen théorique (Cotations théoriques)',
+                  candidateName: `${selectedCandidate.first_name} ${selectedCandidate.last_name}`.trim(),
+                  mode: 'SYNCED',
+                });
+              }}
               onDraftChange={(sheet, dirtyCodes) => {
                 pendingTheoryDraftRef.current = { sheet, dirtyCodes };
               }}
@@ -1322,6 +1353,87 @@ export function EvaluationPage(): React.ReactElement {
         </>
         )}
       </form>
+
+      {/* Fenêtre popup de confirmation après validation d'une carte d'évaluation ou des cotations théoriques */}
+      {validationPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="validation-popup-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
+          onClick={() => setValidationPopup(null)}
+        >
+          <Card
+            className="w-full max-w-md border-emerald-300 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="border-b border-emerald-100 bg-emerald-50/70 pb-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 text-emerald-800">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Validation enregistrée
+                    </div>
+                    <CardTitle
+                      id="validation-popup-title"
+                      className="text-base font-extrabold text-slate-900"
+                    >
+                      {validationPopup.cardLabel}
+                    </CardTitle>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Fermer la confirmation"
+                  onClick={() => setValidationPopup(null)}
+                  className="h-8 w-8 shrink-0 text-slate-500 hover:text-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4">
+              <p className="text-sm text-slate-700">
+                La validation de la carte{' '}
+                <strong className="text-slate-900">
+                  « {validationPopup.cardLabel} »
+                </strong>{' '}
+                pour{' '}
+                <strong className="text-slate-900">
+                  {validationPopup.candidateName}
+                </strong>{' '}
+                a bien été prise en compte.
+              </p>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-semibold leading-relaxed text-emerald-950">
+                Votre évaluation a bien été prise en compte, nous vous remercions
+                pour le temps consacré au candidat
+              </div>
+
+              {validationPopup.mode === 'QUEUED_OFFLINE' && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                  Mode hors-ligne détecté : vos données sont sauvegardées en
+                  sécurité sur cet appareil et se synchroniseront automatiquement
+                  dès le retour du réseau.
+                </p>
+              )}
+
+              <Button
+                type="button"
+                onClick={() => setValidationPopup(null)}
+                className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                Fermer
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
