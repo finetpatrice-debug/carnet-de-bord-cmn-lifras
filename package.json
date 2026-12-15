@@ -1,7 +1,7 @@
 {
   "name": "carnet-de-bord-cmn-lifras",
   "private": true,
-  "version": "2.1.10",
+  "version": "2.1.11",
   "type": "module",
   "scripts": {
     "dev": "vite",

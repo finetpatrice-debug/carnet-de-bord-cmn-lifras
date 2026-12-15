@@ -104,21 +104,42 @@ export function buildOfficialPdfReportHtml(
     (ex) => `<th style="font-size:9px;text-align:center;">${escapeHtml(ex.short_title)}</th>`
   ).join('');
 
-  const matrixRowsHtml = evaluatorMatrix.rows
-    .map((row) => {
-      const cells = OFFICIAL_EXAM_TYPES.map((ex) => {
-        const val = row.countsByExam[ex.code];
-        return `<td style="text-align:center;">${val > 0 ? `<strong>${val}</strong>` : '·'}</td>`;
-      }).join('');
-      return `
+  const activeEvaluatorRows = evaluatorMatrix.rows.filter(
+    (row) => row.totalForEvaluator > 0
+  );
+
+  const matrixRowsHtml =
+    activeEvaluatorRows.length > 0
+      ? activeEvaluatorRows
+          .map((row) => {
+            const cells = OFFICIAL_EXAM_TYPES.map((ex) => {
+              const val = row.countsByExam[ex.code];
+              return `<td style="text-align:center;">${val > 0 ? `<strong>${val}</strong>` : '·'}</td>`;
+            }).join('');
+            return `
         <tr>
           <td><strong>${escapeHtml(row.mnProfile.first_name)} ${escapeHtml(row.mnProfile.last_name)}</strong> (#${escapeHtml(row.mnProfile.febras_number)})</td>
           ${cells}
           <td style="text-align:center;font-weight:700;">${row.totalForEvaluator}</td>
         </tr>
       `;
-    })
-    .join('');
+          })
+          .join('')
+      : `<tr><td colspan="${OFFICIAL_EXAM_TYPES.length + 2}" style="text-align:center;color:#64748b;font-style:italic;">Aucun Moniteur National n’a encore évalué ce candidat.</td></tr>`;
+
+  const matrixTotalsRowHtml =
+    activeEvaluatorRows.length > 0
+      ? `<tfoot>
+        <tr style="background:#f1f5f9;font-weight:700;">
+          <td>Total interventions jury (${activeEvaluatorRows.length} MN)</td>
+          ${OFFICIAL_EXAM_TYPES.map(
+            (ex) =>
+              `<td style="text-align:center;">${evaluatorMatrix.columnTotals[ex.code] ?? 0}</td>`
+          ).join('')}
+          <td style="text-align:center;">${evaluatorMatrix.grandTotal}</td>
+        </tr>
+      </tfoot>`
+      : '';
 
   const commentsRowsHtml = nonEmptyComments
     .map((ev) => {
@@ -203,7 +224,7 @@ export function buildOfficialPdfReportHtml(
     </tbody>
   </table>
 
-  <h2>3. Détail des 10 Épreuves Réglementaires</h2>
+  <h2>3. Détail des 11 Épreuves Réglementaires</h2>
   <table>
     <thead>
       <tr>
@@ -240,6 +261,7 @@ export function buildOfficialPdfReportHtml(
     <tbody>
       ${matrixRowsHtml}
     </tbody>
+    ${matrixTotalsRowHtml}
   </table>`
   }
 
