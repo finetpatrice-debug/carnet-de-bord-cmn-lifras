@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.9';
+export const APP_VERSION = 'v2.1.10';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {

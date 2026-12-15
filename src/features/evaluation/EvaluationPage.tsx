@@ -24,9 +24,10 @@ import {
 } from '@/domain/types';
 import { useSpeechDictation } from './useSpeechDictation';
 import { TheoryExamScoringCard } from './TheoryExamScoringCard';
-import type {
-  CandidateTheoryExamSheet,
-  TheorySubjectCode,
+import {
+  THEORY_SUBJECTS_BY_EXAM,
+  type CandidateTheoryExamSheet,
+  type TheorySubjectCode,
 } from '@/domain/theoryExam';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -501,9 +502,9 @@ export function EvaluationPage(): React.ReactElement {
 
     setSubmitting(false);
 
-    // Si des cotations théoriques (/20) ont aussi été saisies sur #6 Examen théorique, les enregistrer en même temps
+    // Si des cotations théoriques (/20) ont aussi été saisies sur cette carte (#6, #7 ou #8), les enregistrer en même temps
     if (
-      selectedExamCode === 'EXAMEN_THEORIQUE' &&
+      Boolean(THEORY_SUBJECTS_BY_EXAM[selectedExamCode]) &&
       selectedCandidateId &&
       pendingTheoryDraftRef.current.dirtyCodes.length > 0
     ) {
@@ -889,8 +890,9 @@ export function EvaluationPage(): React.ReactElement {
               const baseCount = criteriaList.filter(
                 (c) => c.exam_code === exam.code && c.is_active
               ).length;
-              const count =
-                exam.code === 'EXAMEN_THEORIQUE' ? baseCount + 1 : baseCount;
+              const count = THEORY_SUBJECTS_BY_EXAM[exam.code]
+                ? baseCount + 1
+                : baseCount;
               const isSelected = exam.code === selectedExamCode;
               const history = examHistorySummaryMap.get(exam.code);
               return (
@@ -1022,34 +1024,46 @@ export function EvaluationPage(): React.ReactElement {
 
         {/* 4. Grille d'évaluation dynamique regroupée par pilier de compétence */}
         <div className="space-y-4">
-          {/* Tableau spécifique des cotations /20 et dispenses pour #6 Examen théorique (au-dessus de FORMATEUR et CONNAISSANCES) */}
-          {selectedExamCode === 'EXAMEN_THEORIQUE' && selectedCandidate && (
-            <TheoryExamScoringCard
-              candidateId={selectedCandidate.id}
-              candidateName={`${selectedCandidate.first_name} ${selectedCandidate.last_name}`}
-              defaultPresidentName={
-                activeEvaluator
-                  ? `${activeEvaluator.first_name} ${activeEvaluator.last_name}`
-                  : ''
-              }
-              savedSheet={theoryExamGrades[selectedCandidate.id] ?? EMPTY_THEORY_SHEET}
-              onSaveSheet={(partial) => {
-                saveCandidateTheoryExamGrades(
-                  selectedCandidate.id,
-                  partial,
-                  activeEvaluator?.id ?? 'mn-001'
-                );
-                setValidationPopup({
-                  cardLabel: '#6 Examen théorique (Cotations théoriques)',
-                  candidateName: `${selectedCandidate.first_name} ${selectedCandidate.last_name}`.trim(),
-                  mode: 'SYNCED',
-                });
-              }}
-              onDraftChange={(sheet, dirtyCodes) => {
-                pendingTheoryDraftRef.current = { sheet, dirtyCodes };
-              }}
-            />
-          )}
+          {/* Tableau spécifique des cotations /20 et dispenses pour #6 Examen théorique, #7 Gestion de débat et #8 Organisation Mer */}
+          {(() => {
+            const theorySubjectsForExam = THEORY_SUBJECTS_BY_EXAM[selectedExamCode];
+            if (!theorySubjectsForExam || !selectedCandidate) return null;
+            const currentExamMeta = OFFICIAL_EXAM_TYPES.find(
+              (ex) => ex.code === selectedExamCode
+            );
+            const theoryCardPopupLabel = currentExamMeta
+              ? `#${currentExamMeta.display_order} ${currentExamMeta.short_title} (Cotations théoriques)`
+              : 'Cotations théoriques';
+
+            return (
+              <TheoryExamScoringCard
+                candidateId={selectedCandidate.id}
+                candidateName={`${selectedCandidate.first_name} ${selectedCandidate.last_name}`}
+                defaultPresidentName={
+                  activeEvaluator
+                    ? `${activeEvaluator.first_name} ${activeEvaluator.last_name}`
+                    : ''
+                }
+                subjects={theorySubjectsForExam}
+                savedSheet={theoryExamGrades[selectedCandidate.id] ?? EMPTY_THEORY_SHEET}
+                onSaveSheet={(partial) => {
+                  saveCandidateTheoryExamGrades(
+                    selectedCandidate.id,
+                    partial,
+                    activeEvaluator?.id ?? 'mn-001'
+                  );
+                  setValidationPopup({
+                    cardLabel: theoryCardPopupLabel,
+                    candidateName: `${selectedCandidate.first_name} ${selectedCandidate.last_name}`.trim(),
+                    mode: 'SYNCED',
+                  });
+                }}
+                onDraftChange={(sheet, dirtyCodes) => {
+                  pendingTheoryDraftRef.current = { sheet, dirtyCodes };
+                }}
+              />
+            );
+          })()}
 
           {criteriaGroupedByPillar.map((group) => (
             <Card key={group.pillarCode} className="overflow-hidden border-slate-200">

@@ -5,6 +5,7 @@ import {
   THEORY_EXAM_SUBJECTS,
   type CandidateTheoryExamSheet,
   type TheorySubjectCode,
+  type TheorySubjectDefinition,
   type TheorySubjectEntry,
 } from '@/domain/theoryExam';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +22,7 @@ interface TheoryExamScoringCardProps {
   candidateId: string;
   candidateName: string;
   defaultPresidentName: string;
+  subjects?: TheorySubjectDefinition[];
   savedSheet: CandidateTheoryExamSheet;
   onSaveSheet: (partialSheet: CandidateTheoryExamSheet) => void;
   onDraftChange?: (
@@ -55,6 +57,7 @@ export function TheoryExamScoringCard({
   candidateId,
   candidateName,
   defaultPresidentName,
+  subjects = THEORY_EXAM_SUBJECTS,
   savedSheet,
   onSaveSheet,
   onDraftChange,
@@ -62,6 +65,10 @@ export function TheoryExamScoringCard({
   const savedSheetSignature = useMemo(
     () => JSON.stringify(savedSheet ?? {}),
     [savedSheet]
+  );
+  const subjectsKey = useMemo(
+    () => subjects.map((s) => s.code).join(','),
+    [subjects]
   );
 
   const [draft, setDraft] = useState<CandidateTheoryExamSheet>(
@@ -73,7 +80,7 @@ export function TheoryExamScoringCard({
   const [dirtySubjects, setDirtySubjects] = useState<TheorySubjectCode[]>([]);
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
-  // Ne réinitialise la fiche que si on change de candidat ou si les données réellement enregistrées dans Supabase changent
+  // Ne réinitialise la fiche que si on change de candidat, d'épreuve ou si les données enregistrées dans Supabase changent
   useEffect(() => {
     const next = savedSheet ?? {};
     setDraft(next);
@@ -82,7 +89,7 @@ export function TheoryExamScoringCard({
     setSavedToast(null);
     onDraftChange?.(next, []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidateId, savedSheetSignature]);
+  }, [candidateId, savedSheetSignature, subjectsKey]);
 
   const commitDraftUpdate = (
     code: TheorySubjectCode,
@@ -212,11 +219,12 @@ export function TheoryExamScoringCard({
   };
 
   const handleSaveOnlyTheory = (): void => {
+    const allowedCodes = new Set(subjects.map((s) => s.code));
     const partial: CandidateTheoryExamSheet = {};
     const codesToSave =
       dirtySubjects.length > 0
-        ? dirtySubjects
-        : (Object.keys(draft) as TheorySubjectCode[]);
+        ? dirtySubjects.filter((c) => allowedCodes.has(c))
+        : subjects.map((s) => s.code);
     for (const code of codesToSave) {
       if (draft[code]) {
         partial[code] = draft[code];
@@ -231,10 +239,10 @@ export function TheoryExamScoringCard({
     );
   };
 
-  const filledCount = THEORY_EXAM_SUBJECTS.filter(
+  const filledCount = subjects.filter(
     (s) => draft[s.code]?.points !== null && draft[s.code]?.points !== undefined
   ).length;
-  const dispensesCount = THEORY_EXAM_SUBJECTS.filter(
+  const dispensesCount = subjects.filter(
     (s) => draft[s.code]?.dispense === 'OUI'
   ).length;
 
@@ -249,7 +257,7 @@ export function TheoryExamScoringCard({
             </CardTitle>
           </div>
           <span className="text-xs text-slate-300">
-            {filledCount} / {THEORY_EXAM_SUBJECTS.length} cotées
+            {filledCount} / {subjects.length} cotée{subjects.length > 1 ? 's' : ''}
             {dispensesCount > 0 ? ` • ${dispensesCount} dispense(s)` : ''}
           </span>
         </div>
@@ -273,7 +281,7 @@ export function TheoryExamScoringCard({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {THEORY_EXAM_SUBJECTS.map((subj) => {
+              {subjects.map((subj) => {
                 const entry = draft[subj.code];
                 const disp = entry?.dispense ?? null;
                 const presName = entry?.president_name ?? '';
