@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.7';
+export const APP_VERSION = 'v2.1.8';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {
@@ -190,7 +190,7 @@ export const OFFICIAL_CRITERIA: Criterion[] = [
   { id: 41, excel_col: 'AW', exam_code: 'TRAVAIL_POLE', pillar_code: 'CONNAISSANCES', order_in_exam: 6, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ?", is_active: true },
 
   // 6. EXAMEN_THEORIQUE (Colonnes AX à AY — 2 critères)
-  { id: 42, excel_col: 'AX', exam_code: 'EXAMEN_THEORIQUE', pillar_code: 'CONNAISSANCES', order_in_exam: 1, question_text: "Le CMN a-t-il les connaissances théoriques pour former un moniteur ?", is_active: true },
+  { id: 42, excel_col: 'AX', exam_code: 'EXAMEN_THEORIQUE', pillar_code: 'CONNAISSANCES', order_in_exam: 1, question_text: "Le CMN a-t-il les connaissances théoriques attendues ?", is_active: true },
   { id: 43, excel_col: 'AY', exam_code: 'EXAMEN_THEORIQUE', pillar_code: 'FORMATEUR', order_in_exam: 2, question_text: "Le CMN a-t-il les capacités pédagogiques nécessaires ?", is_active: true },
 
   // 7. GESTION_DEBAT (Colonnes AZ à BG — 8 critères)
