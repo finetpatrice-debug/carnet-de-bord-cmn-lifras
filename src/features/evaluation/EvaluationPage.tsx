@@ -653,7 +653,7 @@ export function EvaluationPage(): React.ReactElement {
                 <div className="flex items-center gap-2.5">
                   <Users className="h-5 w-5 text-sky-700" />
                   <h1 className="text-lg font-extrabold text-slate-900">
-                    1. Candidat CMN évalué — Promotion en cours
+                    Candidats Moniteurs Nationaux — Promotion en cours
                   </h1>
                   <Badge className="bg-sky-600 text-white text-xs">
                     {activeCohortCandidates.length} candidat
