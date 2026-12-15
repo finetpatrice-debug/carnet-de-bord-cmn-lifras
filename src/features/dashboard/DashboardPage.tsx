@@ -443,8 +443,8 @@ export function DashboardPage(): React.ReactElement {
           </p>
         </div>
 
-        {/* Grille compacte permettant d'afficher facilement 10 à 15+ candidats simultanément */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {/* Grille calibrée pleine largeur permettant d'afficher jusqu'à 15 candidats (5×3) sans défilement sur PC */}
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredCandidates.map((cand) => {
             const evalCount = evaluations.filter(
               (ev) => ev.candidate_id === cand.id
@@ -453,7 +453,7 @@ export function DashboardPage(): React.ReactElement {
             return (
               <div
                 key={cand.id}
-                className="group flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-sky-500 hover:bg-sky-50/40 hover:shadow-md"
+                className="group flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-sky-500 hover:bg-sky-50/40 hover:shadow-md"
               >
                 <button
                   type="button"
@@ -461,37 +461,37 @@ export function DashboardPage(): React.ReactElement {
                     setSelectedCandidateId(cand.id);
                     setActiveTab('OVERVIEW_AND_PILLARS');
                   }}
-                  className="flex min-w-0 items-center gap-2.5 text-left"
+                  className="flex min-w-0 items-center gap-3 text-left"
                 >
                   {cand.photo_storage_path ? (
                     <img
                       src={cand.photo_storage_path}
                       alt={`${cand.first_name} ${cand.last_name}`}
-                      className="h-10 w-10 shrink-0 rounded-full border-2 border-sky-400 object-cover"
+                      className="h-12 w-12 shrink-0 rounded-full border-2 border-sky-400 object-cover"
                     />
                   ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-600 to-slate-800 text-xs font-extrabold text-white">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-600 to-slate-800 text-sm font-extrabold text-white">
                       {candInitials}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-bold text-slate-900 group-hover:text-sky-800">
+                    <div className="text-sm font-bold leading-snug text-slate-900 group-hover:text-sky-800">
                       {cand.first_name} {cand.last_name}
                     </div>
-                    <div className="truncate text-[10px] text-slate-500">
+                    <div className="mt-0.5 truncate text-xs text-slate-500">
                       {cand.club_name ?? 'LIFRAS'}
                       {cand.febras_number ? ` • #${cand.febras_number}` : ''}
                     </div>
                   </div>
                 </button>
-                <div className="flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
-                  <span className="inline-flex items-center rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                <div className="flex items-center justify-between gap-1 border-t border-slate-100 pt-2">
+                  <span className="inline-flex items-center rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                     {evalCount} éval.
                   </span>
                   <button
                     type="button"
                     onClick={() => navigate(`/evaluations?candidat=${cand.id}`)}
-                    className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-100 hover:text-sky-900"
+                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-100 hover:text-sky-900"
                   >
                     Évaluer
                   </button>

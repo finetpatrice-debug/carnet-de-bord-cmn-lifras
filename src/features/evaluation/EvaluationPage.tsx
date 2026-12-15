@@ -50,6 +50,7 @@ import {
   Mic,
   MicOff,
   RotateCcw,
+  Search,
   Send,
   UserCheck,
   Users,
@@ -181,6 +182,19 @@ export function EvaluationPage(): React.ReactElement {
       ),
     [candidatesList]
   );
+
+  const [candidateSearchQuery, setCandidateSearchQuery] = useState<string>('');
+
+  const filteredCohortCandidates = useMemo(() => {
+    const q = candidateSearchQuery.trim().toLowerCase();
+    if (!q) return activeCohortCandidates;
+    return activeCohortCandidates.filter(
+      (c) =>
+        `${c.first_name} ${c.last_name}`.toLowerCase().includes(q) ||
+        (c.club_name ?? '').toLowerCase().includes(q) ||
+        (c.febras_number ?? '').toLowerCase().includes(q)
+    );
+  }, [activeCohortCandidates, candidateSearchQuery]);
 
   const [searchParams] = useSearchParams();
   const initialCandidateFromUrl = searchParams.get('candidat');
@@ -564,7 +578,13 @@ export function EvaluationPage(): React.ReactElement {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 pb-12">
+    <div
+      className={
+        selectedCandidateId
+          ? 'mx-auto max-w-4xl space-y-5 pb-12'
+          : 'w-full space-y-4 pb-12'
+      }
+    >
       {/* Barre de progression collante Mobile-First en haut d'écran (uniquement après sélection d'un candidat) */}
       {selectedCandidateId && (
       <div className="sticky top-[54px] md:top-[104px] z-20 rounded-xl border border-slate-200 bg-white/95 p-3.5 shadow-md backdrop-blur">
@@ -625,56 +645,84 @@ export function EvaluationPage(): React.ReactElement {
       )}
 
       <form onSubmit={(e) => void handleSubmitEvaluation(e)} className="space-y-5">
-        {/* 1. Sélection rapide du Candidat CMN — tous les autres candidats sont masqués dès qu'un candidat est choisi */}
+        {/* 1. Sélection rapide du Candidat CMN (calibrage pleine largeur 5×3 = 15 candidats) */}
         {!selectedCandidateId ? (
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">
-                  1. Candidat CMN évalué (Promotion en cours)
-                </CardTitle>
-                <Badge variant="outline" className="text-[11px]">
-                  {activeCohortCandidates.length} CMN actifs
-                </Badge>
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Users className="h-5 w-5 text-sky-700" />
+                  <h1 className="text-lg font-extrabold text-slate-900">
+                    1. Candidat CMN évalué — Promotion en cours
+                  </h1>
+                  <Badge className="bg-sky-600 text-white text-xs">
+                    {activeCohortCandidates.length} candidat
+                    {activeCohortCandidates.length > 1 ? 's' : ''}
+                  </Badge>
+                </div>
+                <div className="relative w-full sm:w-56">
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Input
+                    type="text"
+                    placeholder="Filtrer un candidat..."
+                    value={candidateSearchQuery}
+                    onChange={(e) => setCandidateSearchQuery(e.target.value)}
+                    className="h-8 pl-8 text-xs"
+                  />
+                </div>
               </div>
-              <CardDescription>
+              <p className="mt-1 text-xs text-slate-500">
                 Sélectionnez un candidat de la promotion en cours pour ouvrir sa grille d’évaluation terrain.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-              {activeCohortCandidates.map((cand) => (
-                <button
-                  key={cand.id}
-                  type="button"
-                  onClick={() => setSelectedCandidateId(cand.id)}
-                  className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-sky-500 hover:bg-sky-50/50 hover:shadow-sm"
-                >
-                  {cand.photo_storage_path ? (
-                    <img
-                      src={cand.photo_storage_path}
-                      alt={`${cand.first_name} ${cand.last_name}`}
-                      className="h-11 w-11 shrink-0 rounded-full border border-sky-400 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-700">
-                      {getInitials(cand.first_name, cand.last_name)}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {filteredCohortCandidates.map((cand) => {
+                const evalCount = storeEvaluations.filter(
+                  (ev) => ev.candidate_id === cand.id
+                ).length;
+                return (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => setSelectedCandidateId(cand.id)}
+                    className="group flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition hover:border-sky-500 hover:bg-sky-50/40 hover:shadow-md"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {cand.photo_storage_path ? (
+                        <img
+                          src={cand.photo_storage_path}
+                          alt={`${cand.first_name} ${cand.last_name}`}
+                          className="h-12 w-12 shrink-0 rounded-full border-2 border-sky-400 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-600 to-slate-800 text-sm font-extrabold text-white">
+                          {getInitials(cand.first_name, cand.last_name)}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold leading-snug text-slate-900 group-hover:text-sky-800">
+                          {cand.first_name} {cand.last_name}
+                        </div>
+                        <div className="mt-0.5 truncate text-xs text-slate-500">
+                          {cand.club_name ?? 'LIFRAS'}
+                          {cand.febras_number ? ` • #${cand.febras_number}` : ''}
+                        </div>
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-bold text-slate-900">
-                      {cand.first_name} {cand.last_name}
+                    <div className="flex items-center justify-between gap-1 border-t border-slate-100 pt-2">
+                      <span className="inline-flex items-center rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        {evalCount} éval.
+                      </span>
+                      <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 group-hover:border-sky-400 group-hover:bg-sky-100 group-hover:text-sky-900">
+                        Évaluer
+                      </span>
                     </div>
-                    <div className="truncate text-xs text-slate-600">
-                      {cand.club_name ?? 'Club LIFRAS'}
-                    </div>
-                    <div className="font-mono text-[10px] text-slate-400">
-                      FEBRAS #{cand.febras_number ?? '—'}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </CardContent>
-          </Card>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ) : (
           <Card className="border-sky-300 bg-sky-50/50">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3.5">
