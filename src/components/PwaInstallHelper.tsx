@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Download, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import { Download, Menu, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+declare global {
+  interface Window {
+    __cmnDeferredInstallPrompt?: BeforeInstallPromptEvent | null;
+  }
 }
 
 const DISMISS_SESSION_KEY = 'cmn_pwa_install_banner_dismissed';
@@ -29,15 +35,25 @@ function detectIosDevice(): boolean {
   );
 }
 
+function detectEdgeAndroid(): boolean {
+  if (typeof window === 'undefined') return false;
+  return /EdgA\/|Edge\//i.test(window.navigator.userAgent);
+}
+
 /**
  * Bandeau discret réservé à l'écran d'accueil GSM :
- * - Android : déclenche le prompt natif d'installation PWA plein écran
- * - iPhone / iPad : affiche un guide visuel rapide en 2 étapes
+ * - Récupère le prompt natif capturé dès la milliseconde 0 dans index.html
+ * - Android : déclenche directement la popup native « Installer / Ajouter à l'écran d'accueil »
+ * - iPhone / iPad (et repli Edge/Chrome) : affiche un guide visuel rapide en 2 étapes
  * - Automatiquement masqué sur PC (md+) et lorsque l'application est déjà installée
  */
 export function PwaInstallHelper(): React.ReactElement | null {
   const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
+    useState<BeforeInstallPromptEvent | null>(() =>
+      typeof window !== 'undefined'
+        ? (window.__cmnDeferredInstallPrompt ?? null)
+        : null
+    );
   const [isInstalled, setIsInstalled] = useState<boolean>(() =>
     isRunningStandalone()
   );
@@ -50,23 +66,36 @@ export function PwaInstallHelper(): React.ReactElement | null {
   });
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [isIos] = useState<boolean>(() => detectIosDevice());
+  const [isEdgeAndroid] = useState<boolean>(() => detectEdgeAndroid());
 
   useEffect(() => {
+    const syncGlobalPrompt = (): void => {
+      if (window.__cmnDeferredInstallPrompt) {
+        setDeferredPrompt(window.__cmnDeferredInstallPrompt);
+      }
+    };
+
     const handleBeforeInstall = (e: Event): void => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      window.__cmnDeferredInstallPrompt = promptEvent;
+      setDeferredPrompt(promptEvent);
     };
 
     const handleAppInstalled = (): void => {
+      window.__cmnDeferredInstallPrompt = null;
       setIsInstalled(true);
       setDeferredPrompt(null);
       setShowGuideModal(false);
     };
 
+    syncGlobalPrompt();
+    window.addEventListener('cmn-pwa-prompt-ready', syncGlobalPrompt);
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
+      window.removeEventListener('cmn-pwa-prompt-ready', syncGlobalPrompt);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
@@ -86,13 +115,16 @@ export function PwaInstallHelper(): React.ReactElement | null {
   };
 
   const handleInstallClick = async (): Promise<void> => {
-    if (deferredPrompt) {
+    const promptToUse =
+      deferredPrompt ?? window.__cmnDeferredInstallPrompt ?? null;
+    if (promptToUse) {
       try {
-        await deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
+        await promptToUse.prompt();
+        const choice = await promptToUse.userChoice;
         if (choice.outcome === 'accepted') {
           setIsInstalled(true);
         }
+        window.__cmnDeferredInstallPrompt = null;
         setDeferredPrompt(null);
         return;
       } catch {
@@ -135,7 +167,7 @@ export function PwaInstallHelper(): React.ReactElement | null {
         </button>
       </div>
 
-      {/* Guide rapide d'installation (iPhone Safari & repli Android) */}
+      {/* Guide rapide d'installation (iPhone Safari & repli Edge / Chrome Android) */}
       {showGuideModal && (
         <div
           role="dialog"
@@ -204,6 +236,33 @@ export function PwaInstallHelper(): React.ReactElement | null {
                   </span>
                 </li>
               </ol>
+            ) : isEdgeAndroid ? (
+              <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                    1
+                  </span>
+                  <span>
+                    Dans <strong>Microsoft Edge</strong>, appuyez sur le menu{' '}
+                    <strong className="inline-flex items-center gap-1 text-sky-800">
+                      <Menu className="h-3.5 w-3.5" /> (≡)
+                    </strong>{' '}
+                    en bas à droite de l’écran.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                    2
+                  </span>
+                  <span>
+                    Appuyez sur{' '}
+                    <strong className="inline-flex items-center gap-1 text-sky-800">
+                      <Download className="h-3.5 w-3.5" /> Ajouter au téléphone
+                    </strong>{' '}
+                    (ou <em>Installer</em>).
+                  </span>
+                </li>
+              </ol>
             ) : (
               <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
                 <li className="flex items-start gap-2.5">
@@ -211,8 +270,8 @@ export function PwaInstallHelper(): React.ReactElement | null {
                     1
                   </span>
                   <span>
-                    Ouvrez le menu <strong>⋮</strong> en haut à droite de votre
-                    navigateur (Chrome / Edge / Samsung).
+                    Ouvrez le menu <strong>⋮</strong> en haut à droite (Chrome /
+                    Samsung) ou <strong>≡</strong> en bas à droite (Edge).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

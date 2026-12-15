@@ -11,6 +11,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0f172a" />
     <title>Carnet de Bord Digital CMN — LIFRAS</title>
+    <script>
+      window.__cmnDeferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__cmnDeferredInstallPrompt = e;
+        window.dispatchEvent(new Event('cmn-pwa-prompt-ready'));
+      });
+    </script>
   </head>
   <body class="bg-background text-foreground antialiased">
     <div id="root"></div>
