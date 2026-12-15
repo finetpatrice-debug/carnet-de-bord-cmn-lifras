@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.6';
+export const APP_VERSION = 'v2.1.7';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {
@@ -136,12 +136,12 @@ export const EXAM_PILLAR_MATRIX: Record<ExamCode, PillarCode[]> = {
  * Les 99 critères officiels mappés sur les colonnes I à DC d'Excel.
  */
 export const OFFICIAL_CRITERIA: Criterion[] = [
-  // 1. COURS_MF (Colonnes I à P — 8 critères)
+  // 1. COURS_MF (Colonnes I à P — 7 critères actifs ; M désactivé)
   { id: 1, excel_col: 'I', exam_code: 'COURS_MF', pillar_code: 'LEADERSHIP', order_in_exam: 1, question_text: "Le CMN démontre-t-il la prestance attendue d'un MN ?", is_active: true },
   { id: 2, excel_col: 'J', exam_code: 'COURS_MF', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN démontre-t-il ses capacités d'écoute ?", is_active: true },
   { id: 3, excel_col: 'K', exam_code: 'COURS_MF', pillar_code: 'LEADERSHIP', order_in_exam: 3, question_text: "Le CMN démontre-t-il ses capacités à gérer une audience ?", is_active: true },
   { id: 4, excel_col: 'L', exam_code: 'COURS_MF', pillar_code: 'FORMATEUR', order_in_exam: 4, question_text: "Le CMN apporte-t-il des connaissances utiles à l'auditoire ?", is_active: true },
-  { id: 5, excel_col: 'M', exam_code: 'COURS_MF', pillar_code: 'FORMATEUR', order_in_exam: 5, question_text: "Le CMN a-t-il les capacités pédagogiques attendues ?", is_active: true },
+  { id: 5, excel_col: 'M', exam_code: 'COURS_MF', pillar_code: 'FORMATEUR', order_in_exam: 5, question_text: "Le CMN a-t-il les capacités pédagogiques attendues ?", is_active: false },
   { id: 6, excel_col: 'N', exam_code: 'COURS_MF', pillar_code: 'FORMATEUR', order_in_exam: 6, question_text: "Le CMN apporte-t-il aux moniteurs les principaux outils pédagogiques nécessaires à son rôle de formateur de plongeurs ?", is_active: true },
   { id: 7, excel_col: 'O', exam_code: 'COURS_MF', pillar_code: 'CONNAISSANCES', order_in_exam: 7, question_text: "Le CMN a-t-il les connaissances théoriques pour former un moniteur ?", is_active: true },
   { id: 8, excel_col: 'P', exam_code: 'COURS_MF', pillar_code: 'CONNAISSANCES', order_in_exam: 8, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ?", is_active: true },

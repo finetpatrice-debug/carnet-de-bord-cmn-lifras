@@ -6,7 +6,7 @@ import type { EvaluationScore, ExamCode } from '@/domain/types';
 describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille par Pilier', () => {
   it('1. Charge exactement le bon nombre de questions actives pour chacune des 10 épreuves réglementaires', () => {
     const expectedCounts: Record<ExamCode, number> = {
-      COURS_MF: 8,
+      COURS_MF: 7,
       PEDA_AM_MC: 7,
       FORMATION_MF_REG: 11,
       STAGE_EXPERIENCE: 10,
@@ -28,7 +28,7 @@ describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille 
       sumAll += activeForExam.length;
     }
 
-    expect(sumAll).toBe(105);
+    expect(sumAll).toBe(104);
   });
 
   it('2. Calcule en temps réel la moyenne Iso-Excel lors de la saisie tactile avec prise en compte de NE', () => {
