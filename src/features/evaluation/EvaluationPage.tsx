@@ -159,7 +159,6 @@ export function EvaluationPage(): React.ReactElement {
   // Lecture Offline-First depuis IndexedDB (Dexie) avec repli immédiat sur le store en mémoire
   const cachedCandidates = useLiveQuery(() => offlineDb.candidates.toArray(), []);
   const cachedEvaluators = useLiveQuery(() => offlineDb.evaluators.toArray(), []);
-  const cachedCriteria = useLiveQuery(() => offlineDb.criteria.toArray(), []);
 
   const candidatesList: Profile[] =
     cachedCandidates && cachedCandidates.length > 0
@@ -171,10 +170,7 @@ export function EvaluationPage(): React.ReactElement {
       ? cachedEvaluators
       : storeEvaluators;
 
-  const criteriaList: Criterion[] =
-    cachedCriteria && cachedCriteria.length > 0
-      ? cachedCriteria
-      : OFFICIAL_CRITERIA;
+  const criteriaList: Criterion[] = OFFICIAL_CRITERIA;
 
   // Filtrage des candidats sur la cohorte active
   const activeCohortCandidates = useMemo(

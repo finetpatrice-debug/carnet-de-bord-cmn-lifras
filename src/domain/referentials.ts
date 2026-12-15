@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.3';
+export const APP_VERSION = 'v2.1.4';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {
@@ -226,24 +226,24 @@ export const OFFICIAL_CRITERIA: Criterion[] = [
   { id: 71, excel_col: 'CA', exam_code: 'ORGA_CARRIERE', pillar_code: 'CONNAISSANCES', order_in_exam: 11, question_text: "Le CMN a-t-il les connaissances suffisantes théoriques et techniques en organisation ?", is_active: true },
   { id: 72, excel_col: 'CB', exam_code: 'ORGA_CARRIERE', pillar_code: 'CONNAISSANCES', order_in_exam: 12, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ainsi que les règles locales ?", is_active: true },
 
-  // 10. STAGE_FINAL (Colonnes CC à DC — 27 critères)
+  // 10. STAGE_FINAL (Colonnes CC à DC — 22 critères actifs ; CD, CJ, CL, CM et CS désactivés)
   { id: 73, excel_col: 'CC', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 1, question_text: "Le CMN a-t-il un rayonnement ?", is_active: true },
-  { id: 74, excel_col: 'CD', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN donne-t-il envie de le suivre ?", is_active: true },
+  { id: 74, excel_col: 'CD', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN donne-t-il envie de le suivre ?", is_active: false },
   { id: 75, excel_col: 'CE', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 3, question_text: "Le CMN est-il à l'écoute des autres ?", is_active: true },
   { id: 76, excel_col: 'CF', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 4, question_text: "Le CMN a-t-il la capacité à prendre des décisions et de les justifier ?", is_active: true },
   { id: 77, excel_col: 'CG', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 5, question_text: "Le CMN démontre-t-il ses capacités à diriger un groupe important de moniteurs ?", is_active: true },
   { id: 78, excel_col: 'CH', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 6, question_text: "Le CMN a-t-il les capacités à détecter les points à améliorer d'un moniteur ?", is_active: true },
   { id: 79, excel_col: 'CI', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 7, question_text: "Le CMN apporte-t-il les conseils judicieux pour qu'un moniteur forme des plongeurs ?", is_active: true },
-  { id: 80, excel_col: 'CJ', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 8, question_text: "Le CMN a-t-il les capacités pédagogiques ?", is_active: true },
+  { id: 80, excel_col: 'CJ', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 8, question_text: "Le CMN a-t-il les capacités pédagogiques ?", is_active: false },
   { id: 81, excel_col: 'CK', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 9, question_text: "Le CMN apporte-t-il au moniteur les principaux outils pédagogiques en vue de son rôle de formateur de plongeurs ?", is_active: true },
-  { id: 82, excel_col: 'CL', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 10, question_text: "Le CMN a-t-il les capacités pédagogiques ? (Volet 2)", is_active: true },
-  { id: 83, excel_col: 'CM', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 11, question_text: "Le CMN apporte-t-il au moniteur les principaux outils pédagogiques en vue de son rôle de formateur de plongeurs ? (Volet 2)", is_active: true },
+  { id: 82, excel_col: 'CL', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 10, question_text: "Le CMN a-t-il les capacités pédagogiques ? (Volet 2)", is_active: false },
+  { id: 83, excel_col: 'CM', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 11, question_text: "Le CMN apporte-t-il au moniteur les principaux outils pédagogiques en vue de son rôle de formateur de plongeurs ? (Volet 2)", is_active: false },
   { id: 84, excel_col: 'CN', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 12, question_text: "Le CMN réalise-t-il des démonstrations ?", is_active: true },
   { id: 85, excel_col: 'CO', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 13, question_text: "Les remarques formulées par le CMN sont-elles pertinentes ?", is_active: true },
   { id: 86, excel_col: 'CP', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 14, question_text: "Le CMN a-t-il les capacités à organiser un évènement de grande ampleur ?", is_active: true },
   { id: 87, excel_col: 'CQ', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 15, question_text: "Le CMN a-t-il réalisé un briefing clair, compréhensible et complet ?", is_active: true },
   { id: 88, excel_col: 'CR', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 16, question_text: "Le CMN a-t-il les capacités à organiser la sécurité d'un évènement ?", is_active: true },
-  { id: 89, excel_col: 'CS', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 17, question_text: "Le CMN a-t-il les capacités à donner un briefing aux moniteurs de son organisation en vue de leur donner les conseils et consignes qu'il attend ?", is_active: true },
+  { id: 89, excel_col: 'CS', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 17, question_text: "Le CMN a-t-il les capacités à donner un briefing aux moniteurs de son organisation en vue de leur donner les conseils et consignes qu'il attend ?", is_active: false },
   { id: 90, excel_col: 'CT', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 18, question_text: "Le CMN a-t-il les capacités à gérer un incident (ou accident) simulé dans son organisation ?", is_active: true },
   { id: 91, excel_col: 'CU', exam_code: 'STAGE_FINAL', pillar_code: 'ORGANISATEUR', order_in_exam: 19, question_text: "À la fin de la plongée, le CMN s'inquiète-t-il des résultats des exercices et des incidents éventuels dans les palanquées ?", is_active: true },
   { id: 92, excel_col: 'CV', exam_code: 'STAGE_FINAL', pillar_code: 'CONCEPTION', order_in_exam: 20, question_text: "Le CMN démontre-t-il des capacités à travailler en équipe ?", is_active: true },
