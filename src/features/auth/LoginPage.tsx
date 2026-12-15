@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
-import type { UserRole } from '@/domain/types';
-import { USER_ROLE_LABELS } from '@/domain/types';
 import { APP_VERSION } from '@/domain/referentials';
+import { PwaInstallHelper } from '@/components/PwaInstallHelper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -15,9 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
-  ShieldCheck,
   Lock,
-  UserCheck,
   Eye,
   EyeOff,
   KeyRound,
@@ -27,28 +24,19 @@ import {
   ChevronUp,
 } from 'lucide-react';
 
-const ROLES_LIST: UserRole[] = [
-  'ADMIN_DTF',
-  'MN_EVALUATOR',
-  'CMN_CANDIDATE',
-];
-
 type AuthViewMode = 'SIGN_IN' | 'FIRST_ACCESS' | 'FORGOT_PASSWORD';
 
 export function LoginPage(): React.ReactElement {
   const {
     signInWithPassword,
     activateAuthorizedAccess,
-    switchDemoRole,
     error,
   } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<AuthViewMode>('SIGN_IN');
-  // Sur PC (md+), les deux panneaux arrivent réduits par défaut pour dégager la vidéo d'accueil ; 1 clic pour ouvrir/réduire
+  // Sur PC (md+), le panneau de connexion arrive réduit par défaut pour dégager la vidéo d'accueil ; 1 clic pour ouvrir/réduire
   const [pcAuthExpanded, setPcAuthExpanded] = useState<boolean>(false);
-  const [pcQuickAccessExpanded, setPcQuickAccessExpanded] =
-    useState<boolean>(false);
 
   // Champs Connexion & Activation 1ère connexion
   const [email, setEmail] = useState('');
@@ -115,15 +103,6 @@ export function LoginPage(): React.ReactElement {
     }
   };
 
-  const handleDemoLogin = (role: UserRole): void => {
-    switchDemoRole(role);
-    if (role === 'CMN_CANDIDATE') {
-      navigate('/tableau-de-bord');
-    } else {
-      navigate('/evaluations');
-    }
-  };
-
   const displayedError = localError ?? error;
 
   return (
@@ -174,10 +153,10 @@ export function LoginPage(): React.ReactElement {
         </div>
       </div>
 
-      {/* Conteneur principal : centré sur GSM ; sur PC abaissé et décalé vers la droite jusqu'à la ligne de repère, recentré dès qu'un panneau est ouvert */}
+      {/* Conteneur principal : centré sur GSM ; sur PC abaissé et décalé vers la droite jusqu'à la ligne de repère, recentré dès que le panneau est ouvert */}
       <div
         className={`relative z-10 mx-auto md:mx-0 md:ml-[10%] lg:ml-[13%] xl:ml-[15%] w-full max-w-md lg:max-w-[440px] space-y-2.5 md:space-y-3 py-2 transition-all duration-300 ${
-          pcAuthExpanded || pcQuickAccessExpanded
+          pcAuthExpanded
             ? 'md:my-auto'
             : 'md:mt-auto md:mb-[19vh]'
         }`}
@@ -557,64 +536,8 @@ export function LoginPage(): React.ReactElement {
           </CardContent>
         </Card>
 
-        {/* Carte 2 : Accès rapide par Rôle Réglementaire — réduite par défaut sur PC (md+), ouverte en 1 clic */}
-        <Card className="border-sky-400/30 bg-slate-950/75 text-slate-100 backdrop-blur-md shadow-2xl">
-          <CardHeader className="space-y-0.5 p-3 pb-2">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setPcQuickAccessExpanded((prev) => !prev)}
-                className="flex flex-1 items-center gap-2 text-left md:cursor-pointer cursor-default"
-              >
-                <ShieldCheck className="h-4 w-4 shrink-0 text-sky-400" />
-                <CardTitle className="text-sm font-bold text-white">
-                  Accès rapide par Rôle Réglementaire
-                </CardTitle>
-              </button>
-              <Badge variant="secondary" className="md:hidden bg-sky-500/20 text-sky-300 text-[10px]">
-                RBAC & RLS
-              </Badge>
-              <button
-                type="button"
-                onClick={() => setPcQuickAccessExpanded((prev) => !prev)}
-                className="hidden md:inline-flex items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 text-xs font-bold text-sky-200 transition hover:bg-sky-500/35"
-              >
-                {pcQuickAccessExpanded ? (
-                  <>
-                    <span>Réduire</span>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <span>Ouvrir</span>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </>
-                )}
-              </button>
-            </div>
-          </CardHeader>
-          <CardContent
-            className={`space-y-1.5 p-3 pt-1 ${
-              pcQuickAccessExpanded ? 'block' : 'block md:hidden'
-            }`}
-          >
-            {ROLES_LIST.map((role) => (
-              <button
-                key={role}
-                type="button"
-                onClick={() => handleDemoLogin(role)}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-800/75 px-3 py-1.5 text-left transition hover:border-sky-400 hover:bg-slate-800"
-              >
-                <div>
-                  <div className="text-xs font-semibold text-white">
-                    {USER_ROLE_LABELS[role]}
-                  </div>
-                </div>
-                <UserCheck className="h-3.5 w-3.5 text-sky-400" />
-              </button>
-            ))}
-          </CardContent>
-        </Card>
+        {/* Bandeau discret d'installation PWA plein écran — uniquement sur l'écran d'accueil GSM */}
+        <PwaInstallHelper />
         </div>
       </div>
 

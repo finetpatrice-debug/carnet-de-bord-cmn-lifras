@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo-lifras.jpg', 'favicon.svg'],
+      includeAssets: ['icon-192.png', 'icon-512.png', 'logo-lifras.jpg', 'favicon.svg'],
       manifest: {
         id: '/',
         start_url: '/',
@@ -24,15 +24,15 @@ export default defineConfig({
         lang: 'fr',
         icons: [
           {
-            src: 'logo-lifras.jpg',
+            src: 'icon-192.png',
             sizes: '192x192',
-            type: 'image/jpeg',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'logo-lifras.jpg',
+            src: 'icon-512.png',
             sizes: '512x512',
-            type: 'image/jpeg',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],
