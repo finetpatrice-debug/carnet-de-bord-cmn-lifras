@@ -1,6 +1,6 @@
 import type { Criterion, ExamCode, ExamType, Pillar, PillarCode } from './types';
 
-export const APP_VERSION = 'v2.1.4';
+export const APP_VERSION = 'v2.1.5';
 
 export const OFFICIAL_PILLARS: Pillar[] = [
   {
@@ -226,12 +226,14 @@ export const OFFICIAL_CRITERIA: Criterion[] = [
   { id: 71, excel_col: 'CA', exam_code: 'ORGA_CARRIERE', pillar_code: 'CONNAISSANCES', order_in_exam: 11, question_text: "Le CMN a-t-il les connaissances suffisantes théoriques et techniques en organisation ?", is_active: true },
   { id: 72, excel_col: 'CB', exam_code: 'ORGA_CARRIERE', pillar_code: 'CONNAISSANCES', order_in_exam: 12, question_text: "Le CMN maîtrise-t-il les connaissances théoriques sur nos protocoles et règlements ainsi que les règles locales ?", is_active: true },
 
-  // 10. STAGE_FINAL (Colonnes CC à DC — 22 critères actifs ; CD, CJ, CL, CM et CS désactivés)
+  // 10. STAGE_FINAL (Colonnes CC à DC + DP1/DP2 — 24 critères actifs ; CD, CJ, CL, CM et CS désactivés)
   { id: 73, excel_col: 'CC', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 1, question_text: "Le CMN a-t-il un rayonnement ?", is_active: true },
   { id: 74, excel_col: 'CD', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 2, question_text: "Le CMN donne-t-il envie de le suivre ?", is_active: false },
   { id: 75, excel_col: 'CE', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 3, question_text: "Le CMN est-il à l'écoute des autres ?", is_active: true },
   { id: 76, excel_col: 'CF', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 4, question_text: "Le CMN a-t-il la capacité à prendre des décisions et de les justifier ?", is_active: true },
   { id: 77, excel_col: 'CG', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 5, question_text: "Le CMN démontre-t-il ses capacités à diriger un groupe important de moniteurs ?", is_active: true },
+  { id: 108, excel_col: 'DP1', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 6, question_text: "Le CMN fait-il preuve d'autorité naturelle, de calme et de prestance dans son rôle de Directeur de plongée ?", is_active: true },
+  { id: 109, excel_col: 'DP2', exam_code: 'STAGE_FINAL', pillar_code: 'LEADERSHIP', order_in_exam: 7, question_text: "Le CMN communique-t-il clairement les consignes et sait-il trancher en cas d'imprévu ou d'adaptation de plongée ?", is_active: true },
   { id: 78, excel_col: 'CH', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 6, question_text: "Le CMN a-t-il les capacités à détecter les points à améliorer d'un moniteur ?", is_active: true },
   { id: 79, excel_col: 'CI', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 7, question_text: "Le CMN apporte-t-il les conseils judicieux pour qu'un moniteur forme des plongeurs ?", is_active: true },
   { id: 80, excel_col: 'CJ', exam_code: 'STAGE_FINAL', pillar_code: 'FORMATEUR', order_in_exam: 8, question_text: "Le CMN a-t-il les capacités pédagogiques ?", is_active: false },

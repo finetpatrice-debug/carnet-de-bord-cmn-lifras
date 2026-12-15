@@ -16,7 +16,7 @@ describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille 
       ORGA_MER: 9,
       ORGA_CARRIERE: 12,
       DIRECTEUR_PLONGEE: 8,
-      STAGE_FINAL: 22,
+      STAGE_FINAL: 24,
     };
 
     let sumAll = 0;
@@ -28,7 +28,7 @@ describe('Formulaire Mobile Terrain (PWA Offline-First) — Validation & Grille 
       sumAll += activeForExam.length;
     }
 
-    expect(sumAll).toBe(102);
+    expect(sumAll).toBe(104);
   });
 
   it('2. Calcule en temps réel la moyenne Iso-Excel lors de la saisie tactile avec prise en compte de NE', () => {
