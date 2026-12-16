@@ -601,7 +601,11 @@ export function ProtectedLayout(): React.ReactElement {
               </div>
               <CardDescription>
                 Scannez ce QR Code avec l’appareil photo d’un smartphone pour
-                ouvrir et installer l’application ({APP_VERSION}).
+                ouvrir et installer l’application ({APP_VERSION}).{' '}
+                <span className="font-medium text-sky-800">
+                  Astuce : utilisez Chrome (Android) ou Safari (iPhone) pour
+                  installer l’icône en plein écran.
+                </span>
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center space-y-4 pt-6">

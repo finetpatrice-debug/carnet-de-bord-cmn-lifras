@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Menu, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import {
+  Download,
+  ExternalLink,
+  Menu,
+  PlusSquare,
+  Share,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -67,6 +75,13 @@ export function PwaInstallHelper(): React.ReactElement | null {
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [isIos] = useState<boolean>(() => detectIosDevice());
   const [isEdgeAndroid] = useState<boolean>(() => detectEdgeAndroid());
+
+  const chromeIntentUrl =
+    typeof window !== 'undefined'
+      ? `intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(
+          window.location.href
+        )};end`
+      : '#';
 
   useEffect(() => {
     const syncGlobalPrompt = (): void => {
@@ -237,56 +252,84 @@ export function PwaInstallHelper(): React.ReactElement | null {
                 </li>
               </ol>
             ) : isEdgeAndroid ? (
-              <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
-                <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
-                    1
+              <div className="space-y-3">
+                <a
+                  href={chromeIntentUrl}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  <span>Ouvrir dans Google Chrome (installation 1 clic)</span>
+                </a>
+
+                <div className="relative flex items-center justify-center">
+                  <span className="h-px flex-1 bg-slate-200" />
+                  <span className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    ou rester dans Edge
                   </span>
-                  <span>
-                    Dans <strong>Microsoft Edge</strong>, appuyez sur le menu{' '}
-                    <strong className="inline-flex items-center gap-1 text-sky-800">
-                      <Menu className="h-3.5 w-3.5" /> (≡)
-                    </strong>{' '}
-                    en bas à droite de l’écran.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
-                    2
-                  </span>
-                  <span>
-                    Appuyez sur{' '}
-                    <strong className="inline-flex items-center gap-1 text-sky-800">
-                      <Download className="h-3.5 w-3.5" /> Ajouter au téléphone
-                    </strong>{' '}
-                    (ou <em>Installer</em>).
-                  </span>
-                </li>
-              </ol>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </div>
+
+                <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                      1
+                    </span>
+                    <span>
+                      Dans <strong>Microsoft Edge</strong>, appuyez sur le menu{' '}
+                      <strong className="inline-flex items-center gap-1 text-sky-800">
+                        <Menu className="h-3.5 w-3.5" /> (≡)
+                      </strong>{' '}
+                      en bas à droite de l’écran.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                      2
+                    </span>
+                    <span>
+                      Appuyez sur{' '}
+                      <strong className="inline-flex items-center gap-1 text-sky-800">
+                        <Download className="h-3.5 w-3.5" /> Ajouter au téléphone
+                      </strong>{' '}
+                      (ou <em>Installer</em>).
+                    </span>
+                  </li>
+                </ol>
+              </div>
             ) : (
-              <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
-                <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
-                    1
-                  </span>
-                  <span>
-                    Ouvrez le menu <strong>⋮</strong> en haut à droite (Chrome /
-                    Samsung) ou <strong>≡</strong> en bas à droite (Edge).
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
-                    2
-                  </span>
-                  <span>
-                    Appuyez sur{' '}
-                    <strong className="inline-flex items-center gap-1 text-sky-800">
-                      <Download className="h-3.5 w-3.5" /> Installer l’application
-                    </strong>{' '}
-                    (ou <em>Ajouter à l’écran d’accueil</em>).
-                  </span>
-                </li>
-              </ol>
+              <div className="space-y-3">
+                <a
+                  href={chromeIntentUrl}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  <span>Ouvrir dans Google Chrome (installation 1 clic)</span>
+                </a>
+
+                <ol className="space-y-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-800">
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                      1
+                    </span>
+                    <span>
+                      Ouvrez le menu <strong>⋮</strong> en haut à droite (Chrome /
+                      Samsung) ou <strong>≡</strong> en bas à droite (Edge).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                      2
+                    </span>
+                    <span>
+                      Appuyez sur{' '}
+                      <strong className="inline-flex items-center gap-1 text-sky-800">
+                        <Download className="h-3.5 w-3.5" /> Installer l’application
+                      </strong>{' '}
+                      (ou <em>Ajouter à l’écran d’accueil</em>).
+                    </span>
+                  </li>
+                </ol>
+              </div>
             )}
 
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
