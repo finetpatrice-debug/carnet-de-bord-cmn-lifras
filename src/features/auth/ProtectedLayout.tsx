@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from './AuthContext';
 import { MyProfileModal } from './MyProfileModal';
 import { PrivacyPolicyModal } from '@/components/PrivacyPolicyModal';
@@ -272,10 +273,6 @@ export function ProtectedLayout(): React.ReactElement {
       // Ignorer
     }
   };
-
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(
-    PUBLIC_APP_URL
-  )}`;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
@@ -612,12 +609,14 @@ export function ProtectedLayout(): React.ReactElement {
             </CardHeader>
             <CardContent className="flex flex-col items-center space-y-4 pt-6">
               <div className="rounded-2xl border-2 border-sky-100 bg-white p-3 shadow-sm">
-                <img
-                  src={qrImageUrl}
-                  alt="QR Code Carnet de Bord CMN LIFRAS"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-56 w-56"
+                <QRCodeSVG
+                  value={PUBLIC_APP_URL}
+                  size={224}
+                  level="M"
+                  marginSize={2}
+                  bgColor="#ffffff"
+                  fgColor="#0f172a"
+                  title="QR Code Carnet de Bord CMN LIFRAS"
                 />
               </div>
 

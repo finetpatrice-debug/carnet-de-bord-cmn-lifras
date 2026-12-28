@@ -1,0 +1,93 @@
+name: Supabase Keep-Alive & Archive Hebdomadaire
+
+on:
+  schedule:
+    # Tous les lundis et jeudis à 06h00 UTC (empêche toute pause d'inactivité 7 jours sur Supabase Free)
+    - cron: '0 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive-and-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+    steps:
+      - name: Vérifier la configuration des secrets Supabase
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Les secrets GitHub SUPABASE_URL et/ou SUPABASE_ANON_KEY ne sont pas encore configurés (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Keep-Alive Supabase (anti-pause 7 jours)
+        run: |
+          node -e "
+            (async () => {
+              const url = process.env.SUPABASE_URL.replace(/\/$/, '');
+              const key = process.env.SUPABASE_ANON_KEY;
+              const res = await fetch(url + '/rest/v1/cmn_shared_state?select=key,updated_at&limit=1', {
+                headers: { apikey: key, Authorization: 'Bearer ' + key }
+              });
+              if (!res.ok) {
+                console.error('Échec Keep-Alive Supabase : HTTP', res.status);
+                process.exit(1);
+              }
+              const data = await res.json();
+              console.log('Keep-Alive OK — lignes vérifiées :', Array.isArray(data) ? data.length : 0);
+            })().catch((err) => { console.error(err); process.exit(1); });
+          "
+
+      - name: Générer l'archive JSON hebdomadaire (lundi ou lancement manuel)
+        id: export
+        run: |
+          DAY_OF_WEEK=$(date -u +%u)
+          if [ "$DAY_OF_WEEK" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            DATE_TAG=$(date -u +%Y-%m-%d)
+            FILE_NAME="backup-cmn-${DATE_TAG}.json"
+            node -e "
+              const fs = require('fs');
+              (async () => {
+                const url = process.env.SUPABASE_URL.replace(/\/$/, '');
+                const key = process.env.SUPABASE_ANON_KEY;
+                const res = await fetch(url + '/rest/v1/cmn_shared_state?select=key,updated_at,payload&order=key.asc', {
+                  headers: { apikey: key, Authorization: 'Bearer ' + key }
+                });
+                if (!res.ok) {
+                  console.error('Échec export Supabase : HTTP', res.status);
+                  process.exit(1);
+                }
+                const allRows = await res.json();
+                const businessRows = allRows.filter((r) => typeof r.key === 'string' && !r.key.startsWith('cmn_backup_'));
+                const archive = {
+                  exported_at: new Date().toISOString(),
+                  source: 'github-actions-weekly',
+                  row_count: businessRows.length,
+                  keys: businessRows.map((r) => r.key),
+                  rows: businessRows,
+                };
+                fs.writeFileSync('${FILE_NAME}', JSON.stringify(archive, null, 2), 'utf8');
+                console.log('Archive générée :', '${FILE_NAME}', '(' + businessRows.length + ' lignes métier)');
+              })().catch((err) => { console.error(err); process.exit(1); });
+            "
+            echo "created=true" >> "$GITHUB_OUTPUT"
+            echo "file_name=${FILE_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "Exécution Keep-Alive uniquement (archive complète générée chaque lundi ou manuellement)."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Conserver l'archive JSON privée (90 jours)
+        if: steps.export.outputs.created == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.export.outputs.file_name }}
+          path: ${{ steps.export.outputs.file_name }}
+          retention-days: 90
+          if-no-files-found: ignore

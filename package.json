@@ -1,7 +1,7 @@
 {
   "name": "carnet-de-bord-cmn-lifras",
   "private": true,
-  "version": "2.1.23",
+  "version": "2.1.24",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,6 +26,7 @@
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
     "lucide-react": "^0.475.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5",
