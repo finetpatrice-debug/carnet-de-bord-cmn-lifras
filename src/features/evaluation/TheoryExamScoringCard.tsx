@@ -8,6 +8,7 @@ import {
   type TheorySubjectDefinition,
   type TheorySubjectEntry,
 } from '@/domain/theoryExam';
+import { FIELD_LIMITS } from '@/domain/formValidation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -311,6 +312,7 @@ export function TheoryExamScoringCard({
                         <input
                           type="text"
                           inputMode="decimal"
+                          maxLength={6}
                           placeholder="—"
                           aria-label={`Points sur 20 pour ${subj.label}`}
                           value={pointsText[subj.code] ?? ''}
@@ -364,6 +366,7 @@ export function TheoryExamScoringCard({
                     <td className="px-3 py-2 min-w-[155px]">
                       <input
                         type="text"
+                        maxLength={FIELD_LIMITS.PRESIDENT_NAME}
                         placeholder="Nom du président..."
                         aria-label={`Président de la matière ${subj.label}`}
                         value={presName}

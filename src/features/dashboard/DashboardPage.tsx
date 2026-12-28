@@ -37,6 +37,7 @@ import {
   THEORY_DISPENSE_NOTE,
   THEORY_EXAM_SUBJECTS,
 } from '@/domain/theoryExam';
+import { resolveStrictCandidateForViewer } from '@/domain/formValidation';
 import {
   buildEvaluatorCrossMatrix,
   buildPillarChronologicalSeries,
@@ -204,7 +205,7 @@ export function DashboardPage(): React.ReactElement {
             c.email.toLowerCase() === (profile?.email ?? '').toLowerCase() ||
             c.id === profile?.id
         );
-        return own?.id ?? candidates[0]?.id ?? null;
+        return own?.id ?? null;
       }
       return null;
     }
@@ -223,14 +224,18 @@ export function DashboardPage(): React.ReactElement {
   const [commentEvaluatorFilter, setCommentEvaluatorFilter] =
     useState<string>('ALL');
   const [commentSearchQuery, setCommentSearchQuery] = useState<string>('');
-  const [pdfAudience, setPdfAudience] =
-    useState<PdfReportAudience>('COLLEGE_NATIONAL');
+  const [pdfAudience, setPdfAudience] = useState<PdfReportAudience>(
+    isCandidateSelf ? 'CANDIDAT_CMN' : 'COLLEGE_NATIONAL'
+  );
 
-  const activeCandidate: Profile = useMemo(
+  const activeCandidate: Profile | null = useMemo(
     () =>
-      candidates.find((c) => c.id === selectedCandidateId) ??
-      candidates[0],
-    [candidates, selectedCandidateId]
+      resolveStrictCandidateForViewer(
+        candidates,
+        profile,
+        selectedCandidateId
+      ),
+    [candidates, profile, selectedCandidateId]
   );
 
   // Évaluations du candidat actif
@@ -367,9 +372,27 @@ export function DashboardPage(): React.ReactElement {
       scoreboard,
       evaluations: candidateEvaluations,
       evaluatorMatrix,
-      audience: pdfAudience,
+      audience: isCandidateSelf ? 'CANDIDAT_CMN' : pdfAudience,
     });
   };
+
+  if (isCandidateSelf && !activeCandidate) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center p-6">
+        <Card className="max-w-md border-slate-200 bg-white shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base text-slate-900">
+              Chargement de votre dossier personnel...
+            </CardTitle>
+            <CardDescription>
+              Par mesure de confidentialité, seul votre propre dossier Candidat
+              Moniteur National est accessible depuis ce compte.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
 
   if (candidates.length === 0) {
     return <div className="p-6">Aucun candidat disponible.</div>;
@@ -604,22 +627,24 @@ export function DashboardPage(): React.ReactElement {
               </Button>
             )}
 
-            <select
-              aria-label="Destinataire du Bilan Officiel PDF"
-              value={pdfAudience}
-              onChange={(e) =>
-                setPdfAudience(e.target.value as PdfReportAudience)
-              }
-              className="h-9 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
-            >
-              {(Object.keys(PDF_AUDIENCE_LABELS) as PdfReportAudience[]).map(
-                (aud) => (
-                  <option key={aud} value={aud}>
-                    {PDF_AUDIENCE_LABELS[aud]}
-                  </option>
-                )
-              )}
-            </select>
+            {!isCandidateSelf && (
+              <select
+                aria-label="Destinataire du Bilan Officiel PDF"
+                value={pdfAudience}
+                onChange={(e) =>
+                  setPdfAudience(e.target.value as PdfReportAudience)
+                }
+                className="h-9 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                {(Object.keys(PDF_AUDIENCE_LABELS) as PdfReportAudience[]).map(
+                  (aud) => (
+                    <option key={aud} value={aud}>
+                      {PDF_AUDIENCE_LABELS[aud]}
+                    </option>
+                  )
+                )}
+              </select>
+            )}
 
             <Button
               type="button"
@@ -1591,7 +1616,7 @@ export function DashboardPage(): React.ReactElement {
       )}
 
       {/* ONGLET 4 : VUE SUPERVISEUR DTF (COMPARATIF MULTI-CANDIDATS DE LA COHORTE) */}
-      {activeTab === 'SUPERVISOR_COHORT' && (
+      {activeTab === 'SUPERVISOR_COHORT' && !isCandidateSelf && (
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2 text-sky-700">

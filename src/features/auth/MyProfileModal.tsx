@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import type { Profile } from '@/domain/types';
 import { USER_ROLE_LABELS } from '@/domain/types';
 import { setAuthorizedPassword } from '@/services/authorizedAccessService';
+import {
+  FIELD_LIMITS,
+  clampInteger,
+  sanitizeTextField,
+  validatePasswordStrength,
+} from '@/domain/formValidation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -78,6 +84,38 @@ export function MyProfileModal({
       role: profile.role,
       email: profile.email,
       cohort_id: profile.cohort_id,
+      first_name: sanitizeTextField(draft.first_name, FIELD_LIMITS.NAME),
+      last_name: sanitizeTextField(draft.last_name, FIELD_LIMITS.NAME),
+      club_name: draft.club_name
+        ? sanitizeTextField(draft.club_name, FIELD_LIMITS.CLUB)
+        : null,
+      febras_number: draft.febras_number
+        ? sanitizeTextField(draft.febras_number, FIELD_LIMITS.FEBRAS)
+        : null,
+      phone_gsm: draft.phone_gsm
+        ? sanitizeTextField(draft.phone_gsm, FIELD_LIMITS.PHONE)
+        : null,
+      phone_landline: draft.phone_landline
+        ? sanitizeTextField(draft.phone_landline, FIELD_LIMITS.PHONE)
+        : null,
+      street_address: draft.street_address
+        ? sanitizeTextField(draft.street_address, FIELD_LIMITS.ADDRESS)
+        : null,
+      city: draft.city
+        ? sanitizeTextField(draft.city, FIELD_LIMITS.CITY)
+        : null,
+      postal_code: draft.postal_code
+        ? sanitizeTextField(draft.postal_code, FIELD_LIMITS.POSTAL_CODE)
+        : null,
+      dives_count: clampInteger(draft.dives_count ?? 0, 0, 50000),
+      cfps_year:
+        draft.cfps_year !== null && draft.cfps_year !== undefined
+          ? clampInteger(draft.cfps_year, 1950, 2035)
+          : null,
+      mf_year:
+        draft.mf_year !== null && draft.mf_year !== undefined
+          ? clampInteger(draft.mf_year, 1950, 2035)
+          : null,
       updated_at: new Date().toISOString(),
     };
     onSave(safeUpdated);
@@ -89,10 +127,11 @@ export function MyProfileModal({
 
   const handlePasswordChange = async (): Promise<void> => {
     setPwdFeedback(null);
-    if (newPassword.trim().length < 6) {
+    const pwdError = validatePasswordStrength(newPassword);
+    if (pwdError) {
       setPwdFeedback({
         type: 'err',
-        msg: 'Le mot de passe doit comporter au moins 6 caractères.',
+        msg: pwdError,
       });
       return;
     }
@@ -195,6 +234,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.first_name}
+                maxLength={FIELD_LIMITS.NAME}
                 onChange={(e) =>
                   setDraft({ ...draft, first_name: e.target.value })
                 }
@@ -208,6 +248,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.last_name}
+                maxLength={FIELD_LIMITS.NAME}
                 onChange={(e) =>
                   setDraft({ ...draft, last_name: e.target.value })
                 }
@@ -221,6 +262,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.febras_number ?? ''}
+                maxLength={FIELD_LIMITS.FEBRAS}
                 onChange={(e) =>
                   setDraft({ ...draft, febras_number: e.target.value || null })
                 }
@@ -233,6 +275,7 @@ export function MyProfileModal({
               </label>
               <Input
                 placeholder="Ex: 0475123456"
+                maxLength={FIELD_LIMITS.PHONE}
                 value={draft.phone_gsm ?? ''}
                 onChange={(e) =>
                   setDraft({ ...draft, phone_gsm: e.target.value || null })
@@ -246,6 +289,7 @@ export function MyProfileModal({
               </label>
               <Input
                 placeholder="Ex: 010223344"
+                maxLength={FIELD_LIMITS.PHONE}
                 value={draft.phone_landline ?? ''}
                 onChange={(e) =>
                   setDraft({ ...draft, phone_landline: e.target.value || null })
@@ -272,6 +316,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.street_address ?? ''}
+                maxLength={FIELD_LIMITS.ADDRESS}
                 onChange={(e) =>
                   setDraft({ ...draft, street_address: e.target.value || null })
                 }
@@ -284,6 +329,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.postal_code ?? ''}
+                maxLength={FIELD_LIMITS.POSTAL_CODE}
                 onChange={(e) =>
                   setDraft({ ...draft, postal_code: e.target.value || null })
                 }
@@ -296,6 +342,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.city ?? ''}
+                maxLength={FIELD_LIMITS.CITY}
                 onChange={(e) =>
                   setDraft({ ...draft, city: e.target.value || null })
                 }
@@ -308,6 +355,7 @@ export function MyProfileModal({
               </label>
               <Input
                 value={draft.club_name ?? ''}
+                maxLength={FIELD_LIMITS.CLUB}
                 onChange={(e) =>
                   setDraft({ ...draft, club_name: e.target.value || null })
                 }
@@ -389,6 +437,14 @@ export function MyProfileModal({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
+                      if (file.size > FIELD_LIMITS.MAX_PHOTO_BYTES) {
+                        setPwdFeedback({
+                          type: 'err',
+                          msg: 'La photo sélectionnée dépasse 10 Mo. Veuillez choisir une image plus légère.',
+                        });
+                        e.target.value = '';
+                        return;
+                      }
                       compressPhotoFile(file, (dataUrl) =>
                         setDraft((prev) => ({
                           ...prev,
@@ -411,6 +467,7 @@ export function MyProfileModal({
               <div className="flex flex-wrap items-center gap-2">
                 <Input
                   type="password"
+                  maxLength={FIELD_LIMITS.PASSWORD_MAX}
                   placeholder="Nouveau mot de passe (min. 6 car.)"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -418,6 +475,7 @@ export function MyProfileModal({
                 />
                 <Input
                   type="password"
+                  maxLength={FIELD_LIMITS.PASSWORD_MAX}
                   placeholder="Confirmer"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

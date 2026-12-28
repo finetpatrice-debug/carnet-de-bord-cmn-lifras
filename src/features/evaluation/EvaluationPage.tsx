@@ -29,6 +29,10 @@ import {
   type CandidateTheoryExamSheet,
   type TheorySubjectCode,
 } from '@/domain/theoryExam';
+import {
+  FIELD_LIMITS,
+  isValidEventDate,
+} from '@/domain/formValidation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -467,6 +471,13 @@ export function EvaluationPage(): React.ReactElement {
   const handleSubmitEvaluation = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!canSubmit || !selectedCandidateId) return;
+    if (!isValidEventDate(eventDate)) {
+      setSubmissionFeedback({
+        type: 'QUEUED_OFFLINE',
+        message: 'Veuillez sélectionner une date de prestation valide (entre 2020 et l’an prochain).',
+      });
+      return;
+    }
 
     setSubmitting(true);
     setSubmissionFeedback(null);
@@ -815,6 +826,7 @@ export function EvaluationPage(): React.ReactElement {
                   <Input
                     id="eval-event-date"
                     type="date"
+                    min="2020-01-01"
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
                     className="h-10 font-medium"
@@ -1276,6 +1288,7 @@ export function EvaluationPage(): React.ReactElement {
                 id="strengths-textarea"
                 rows={3}
                 minLength={MIN_COMMENT_CHARS}
+                maxLength={FIELD_LIMITS.COMMENT_MAX}
                 placeholder="Minimum 10 caractères obligatoires — Points forts observés durant la prestation (ex: briefing structuré, écoute attentive, sécurité irréprochable)..."
                 value={strengthsComment}
                 onChange={(e) => setStrengthsComment(e.target.value)}
@@ -1291,7 +1304,7 @@ export function EvaluationPage(): React.ReactElement {
                   }
                 >
                   {strengthsLen >= MIN_COMMENT_CHARS
-                    ? `✓ Validé (${strengthsLen} caractères)`
+                    ? `✓ Validé (${strengthsLen} / ${FIELD_LIMITS.COMMENT_MAX} caractères)`
                     : `${strengthsLen} / ${MIN_COMMENT_CHARS} caractères minimum obligatoires`}
                 </span>
               </div>
@@ -1337,6 +1350,7 @@ export function EvaluationPage(): React.ReactElement {
                 id="improvements-textarea"
                 rows={3}
                 minLength={MIN_COMMENT_CHARS}
+                maxLength={FIELD_LIMITS.COMMENT_MAX}
                 placeholder="Minimum 10 caractères obligatoires — Pistes concrètes d’amélioration pour le candidat..."
                 value={improvementsComment}
                 onChange={(e) => setImprovementsComment(e.target.value)}
@@ -1352,7 +1366,7 @@ export function EvaluationPage(): React.ReactElement {
                   }
                 >
                   {improvementsLen >= MIN_COMMENT_CHARS
-                    ? `✓ Validé (${improvementsLen} caractères)`
+                    ? `✓ Validé (${improvementsLen} / ${FIELD_LIMITS.COMMENT_MAX} caractères)`
                     : `${improvementsLen} / ${MIN_COMMENT_CHARS} caractères minimum obligatoires`}
                 </span>
               </div>

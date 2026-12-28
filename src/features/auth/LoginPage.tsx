@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { APP_VERSION } from '@/domain/referentials';
+import {
+  FIELD_LIMITS,
+  isValidEmail,
+  validatePasswordStrength,
+} from '@/domain/formValidation';
 import { PwaInstallHelper } from '@/components/PwaInstallHelper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +64,14 @@ export function LoginPage(): React.ReactElement {
     e.preventDefault();
     setLocalError(null);
     setInfoMessage(null);
+    if (!isValidEmail(email)) {
+      setLocalError('Veuillez saisir une adresse e-mail valide.');
+      return;
+    }
+    if (!password || password.length > FIELD_LIMITS.PASSWORD_MAX) {
+      setLocalError('Mot de passe invalide.');
+      return;
+    }
     setSubmitting(true);
     const res = await signInWithPassword(email, password);
     setSubmitting(false);
@@ -78,8 +91,13 @@ export function LoginPage(): React.ReactElement {
     setLocalError(null);
     setInfoMessage(null);
 
-    if (password.length < 6) {
-      setLocalError('Le mot de passe doit comporter au moins 6 caractères.');
+    if (!isValidEmail(email)) {
+      setLocalError('Veuillez saisir une adresse e-mail valide.');
+      return;
+    }
+    const pwdError = validatePasswordStrength(password);
+    if (pwdError) {
+      setLocalError(pwdError);
       return;
     }
     if (password !== passwordConfirm) {
@@ -307,6 +325,7 @@ export function LoginPage(): React.ReactElement {
                   <Input
                     id="email"
                     type="email"
+                    maxLength={FIELD_LIMITS.EMAIL}
                     placeholder="prenom.nom@lifras.be"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -335,6 +354,7 @@ export function LoginPage(): React.ReactElement {
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
+                      maxLength={FIELD_LIMITS.PASSWORD_MAX}
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -405,6 +425,7 @@ export function LoginPage(): React.ReactElement {
                   <Input
                     id="first-email"
                     type="email"
+                    maxLength={FIELD_LIMITS.EMAIL}
                     placeholder="prenom.nom@lifras.be"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -425,6 +446,7 @@ export function LoginPage(): React.ReactElement {
                       <Input
                         id="first-password"
                         type={showPassword ? 'text' : 'password'}
+                        maxLength={FIELD_LIMITS.PASSWORD_MAX}
                         placeholder="Min. 6 caractères"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -462,6 +484,7 @@ export function LoginPage(): React.ReactElement {
                       <Input
                         id="first-password-confirm"
                         type={showPasswordConfirm ? 'text' : 'password'}
+                        maxLength={FIELD_LIMITS.PASSWORD_MAX}
                         placeholder="Répéter le mot de passe"
                         value={passwordConfirm}
                         onChange={(e) => setPasswordConfirm(e.target.value)}
