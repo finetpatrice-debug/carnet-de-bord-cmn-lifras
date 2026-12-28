@@ -63,6 +63,22 @@ export function LoginPage(): React.ReactElement {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia('(min-width: 768px)');
+    const handleChange = (event: MediaQueryListEvent): void => {
+      setIsDesktop(event.matches);
+    };
+    setIsDesktop(mql.matches);
+    mql.addEventListener('change', handleChange);
+    return () => mql.removeEventListener('change', handleChange);
+  }, []);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() =>
     getLoginLockoutRemainingSeconds()
   );
@@ -182,19 +198,21 @@ export function LoginPage(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-hidden bg-slate-950 p-3 sm:p-5 md:px-10 md:py-4 lg:px-14">
-      {/* 1. PC & Tablette (md+) : Vidéo officielle en fond d'écran plein cadre en boucle fluide (avec photo poster immédiate) */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        poster="/Cover Carnet de Bord light.jpg?v=2.0.0-cover2"
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 hidden md:block h-full w-full object-cover object-right"
-      >
-        <source src="/accueil-cmn-video.mp4?v=2.0.6" type="video/mp4" />
-      </video>
+      {/* 1. PC & Tablette (md+) : Vidéo officielle en fond d'écran plein cadre en boucle fluide (montée uniquement sur desktop) */}
+      {isDesktop && (
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster="/Cover Carnet de Bord light.jpg?v=2.1.21"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 hidden md:block h-full w-full object-cover object-right"
+        >
+          <source src="/accueil-cmn-video.mp4?v=2.0.6" type="video/mp4" />
+        </video>
+      )}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 hidden md:block bg-gradient-to-r from-slate-950/60 via-slate-950/20 to-transparent"
@@ -236,20 +254,22 @@ export function LoginPage(): React.ReactElement {
             : 'md:mt-auto md:mb-[19vh]'
         }`}
       >
-        {/* Bandeau vidéo affiché UNIQUEMENT sur GSM (< md), en boucle silencieuse avec poster immédiat — agrandi pour mieux mettre en valeur la vidéo */}
+        {/* Bandeau vidéo affiché UNIQUEMENT sur GSM (< md), monté uniquement sur mobile */}
         <div className="relative overflow-hidden rounded-xl border border-sky-400/30 shadow-xl md:hidden">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            poster="/Cover Carnet de Bord light.jpg?v=2.0.0-cover2"
-            aria-label="Moniteur National LIFRAS face à la mer — Carnet de Bord Digital CMN"
-            className="h-56 sm:h-64 w-full object-cover object-[65%_22%]"
-          >
-            <source src="/accueil-cmn-video.mp4?v=2.0.6" type="video/mp4" />
-          </video>
+          {!isDesktop && (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster="/Cover Carnet de Bord light.jpg?v=2.1.21"
+              aria-label="Moniteur National LIFRAS face à la mer — Carnet de Bord Digital CMN"
+              className="h-56 sm:h-64 w-full object-cover object-[65%_22%]"
+            >
+              <source src="/accueil-cmn-video.mp4?v=2.0.6" type="video/mp4" />
+            </video>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-3 px-3 py-3">
             <img

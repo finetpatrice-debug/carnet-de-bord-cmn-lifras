@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import type { UserRole } from '@/domain/types';
 import { USER_ROLE_LABELS } from '@/domain/types';
@@ -59,7 +59,7 @@ export function RoleProtectedRoute({
               {allowedRoles.map((r) => USER_ROLE_LABELS[r]).join(', ')}.
             </p>
             <Button asChild variant="outline">
-              <a href="/tableau-de-bord">Retourner au Tableau de Bord</a>
+              <Link to="/tableau-de-bord">Retourner au Tableau de Bord</Link>
             </Button>
           </CardContent>
         </Card>

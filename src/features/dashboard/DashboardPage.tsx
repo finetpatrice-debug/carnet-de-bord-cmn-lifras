@@ -490,6 +490,8 @@ export function DashboardPage(): React.ReactElement {
                     <img
                       src={cand.photo_storage_path}
                       alt={`${cand.first_name} ${cand.last_name}`}
+                      loading="lazy"
+                      decoding="async"
                       className="h-12 w-12 shrink-0 rounded-full border-2 border-sky-400 object-cover"
                     />
                   ) : (
@@ -543,6 +545,8 @@ export function DashboardPage(): React.ReactElement {
               <img
                 src={activeCandidate.photo_storage_path}
                 alt={`${activeCandidate.first_name} ${activeCandidate.last_name}`}
+                loading="lazy"
+                decoding="async"
                 className="h-16 w-16 shrink-0 rounded-2xl border-2 border-sky-500 object-cover shadow"
               />
             ) : (

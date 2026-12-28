@@ -727,6 +727,8 @@ export function AdminPage(): React.ReactElement {
                     <img
                       src={newCandPhotoDataUrl}
                       alt="Aperçu profil"
+                      loading="lazy"
+                      decoding="async"
                       className="h-9 w-9 rounded-full border border-sky-400 object-cover"
                     />
                   )}
@@ -1018,7 +1020,7 @@ export function AdminPage(): React.ReactElement {
                     </span>
                   </div>
 
-                  <div className="max-h-64 overflow-y-auto rounded-lg border">
+                  <div className="max-h-64 overflow-auto rounded-lg border">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b bg-slate-50 font-semibold text-slate-600">
@@ -1205,6 +1207,8 @@ export function AdminPage(): React.ReactElement {
                       <img
                         src={editingProfile.photo_storage_path}
                         alt={`${editingProfile.first_name} ${editingProfile.last_name}`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-9 w-9 shrink-0 rounded-full border-2 border-sky-400 object-cover"
                       />
                     ) : (
@@ -1397,6 +1401,8 @@ export function AdminPage(): React.ReactElement {
                           <img
                             src={editingProfile.photo_storage_path}
                             alt={`${editingProfile.first_name} ${editingProfile.last_name}`}
+                            loading="lazy"
+                            decoding="async"
                             className="h-14 w-14 rounded-full border-2 border-sky-500 object-cover shadow-sm"
                           />
                         ) : (
@@ -1572,6 +1578,8 @@ export function AdminPage(): React.ReactElement {
                         <img
                           src={mn.photo_storage_path}
                           alt={`${mn.first_name} ${mn.last_name}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-10 w-10 rounded-full border border-sky-400 object-cover"
                         />
                       ) : (
@@ -1737,6 +1745,8 @@ export function AdminPage(): React.ReactElement {
                         <img
                           src={arch.photo_storage_path}
                           alt={`${arch.first_name} ${arch.last_name}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-10 w-10 shrink-0 rounded-full border border-amber-400 object-cover"
                         />
                       ) : (

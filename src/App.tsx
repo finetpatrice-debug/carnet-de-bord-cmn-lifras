@@ -1,14 +1,41 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedLayout } from '@/features/auth/ProtectedLayout';
 import { RoleProtectedRoute } from '@/features/auth/RoleProtectedRoute';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { EvaluationPage } from '@/features/evaluation/EvaluationPage';
-import { ImportPage } from '@/features/import/ImportPage';
-import { AdminPage } from '@/features/admin/AdminPage';
 import { AdminStoreProvider } from '@/features/admin/AdminStoreContext';
+
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/DashboardPage').then((m) => ({
+    default: m.DashboardPage,
+  }))
+);
+const EvaluationPage = lazy(() =>
+  import('@/features/evaluation/EvaluationPage').then((m) => ({
+    default: m.EvaluationPage,
+  }))
+);
+const ImportPage = lazy(() =>
+  import('@/features/import/ImportPage').then((m) => ({
+    default: m.ImportPage,
+  }))
+);
+const AdminPage = lazy(() =>
+  import('@/features/admin/AdminPage').then((m) => ({
+    default: m.AdminPage,
+  }))
+);
+
+function RouteLoadingFallback(): React.ReactElement {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-slate-600">
+      <Loader2 className="h-7 w-7 animate-spin text-sky-600" />
+      <p className="text-sm font-medium">Chargement du module…</p>
+    </div>
+  );
+}
 
 export function App(): React.ReactElement {
   // Passage automatique en plein écran sur smartphone dès la première interaction tactile
@@ -52,6 +79,7 @@ export function App(): React.ReactElement {
     <AuthProvider>
       <AdminStoreProvider>
         <BrowserRouter>
+        <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/connexion" element={<LoginPage />} />
 
@@ -93,6 +121,7 @@ export function App(): React.ReactElement {
 
           <Route path="*" element={<Navigate to="/tableau-de-bord" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
       </AdminStoreProvider>
     </AuthProvider>

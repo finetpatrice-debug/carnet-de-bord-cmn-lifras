@@ -278,7 +278,7 @@ export function ProtectedLayout(): React.ReactElement {
   )}`;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-16 md:pb-0">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* Barre supérieure principale : compacte et sans chevauchement sur Mobile (< md), complète sur PC (md+) */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white shadow-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 md:py-3">
@@ -438,7 +438,7 @@ export function ProtectedLayout(): React.ReactElement {
               </button>
 
               {showNotifPanel && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl z-50">
+                <div className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl z-50">
                   <div className="flex items-center justify-between border-b pb-2">
                     <span className="text-xs font-bold text-slate-900">
                       Notifications & Sync Arrière-Plan
@@ -615,6 +615,8 @@ export function ProtectedLayout(): React.ReactElement {
                 <img
                   src={qrImageUrl}
                   alt="QR Code Carnet de Bord CMN LIFRAS"
+                  loading="lazy"
+                  decoding="async"
                   className="h-56 w-56"
                 />
               </div>
@@ -663,7 +665,7 @@ export function ProtectedLayout(): React.ReactElement {
       {/* Barre de navigation basse dédiée au Mobile (< md) utilisable au pouce en plein écran */}
       <nav
         aria-label="Navigation mobile"
-        className="fixed bottom-0 left-0 right-0 z-40 flex md:hidden items-center justify-around border-t border-slate-800 bg-slate-900/95 px-1 py-1.5 text-white shadow-2xl backdrop-blur"
+        className="fixed bottom-0 left-0 right-0 z-40 flex md:hidden items-center justify-around border-t border-slate-800 bg-slate-900/95 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-white shadow-2xl backdrop-blur"
       >
         {visibleNavItems.map((item) => {
           const Icon = item.icon;

@@ -704,6 +704,8 @@ export function EvaluationPage(): React.ReactElement {
                         <img
                           src={cand.photo_storage_path}
                           alt={`${cand.first_name} ${cand.last_name}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-12 w-12 shrink-0 rounded-full border-2 border-sky-400 object-cover"
                         />
                       ) : (
@@ -742,6 +744,8 @@ export function EvaluationPage(): React.ReactElement {
                   <img
                     src={selectedCandidate.photo_storage_path}
                     alt={`${selectedCandidate.first_name} ${selectedCandidate.last_name}`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-12 w-12 shrink-0 rounded-full border-2 border-sky-500 object-cover shadow-sm"
                   />
                 ) : (
