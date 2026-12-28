@@ -5,7 +5,7 @@ import { isSupabaseConfigured, supabase } from '@/services/supabaseClient';
 
 const BACKUPS_INDEX_KEY = 'cmn_backups_index';
 const BACKUP_ITEM_PREFIX = 'cmn_backup_';
-const MAX_CLOUD_BACKUPS = 15;
+const MAX_CLOUD_BACKUPS = 7;
 const DAILY_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export interface BackupSnapshotMeta {
@@ -66,6 +66,37 @@ export async function listCloudBackups(): Promise<BackupSnapshotMeta[]> {
     );
   } catch {
     return [];
+  }
+}
+
+async function pruneOrphanBackups(keptIds: Set<string>): Promise<void> {
+  try {
+    const { data, error } = await supabase
+      .from('cmn_shared_state')
+      .select('key')
+      .like('key', `${BACKUP_ITEM_PREFIX}%`);
+    if (error || !data) return;
+
+    const orphanKeys = data
+      .map((row) => String(row.key))
+      .filter((key) => {
+        // IMPORTANT : en SQL LIKE, "_" est un joker d'un caractère qui peut matcher "cmn_backups_index"
+        if (key === BACKUPS_INDEX_KEY || !key.startsWith(BACKUP_ITEM_PREFIX)) {
+          return false;
+        }
+        const id = key.slice(BACKUP_ITEM_PREFIX.length);
+        return !keptIds.has(id);
+      });
+
+    if (orphanKeys.length > 0) {
+      await Promise.all(
+        orphanKeys.map((key) =>
+          supabase.from('cmn_shared_state').delete().eq('key', key)
+        )
+      );
+    }
+  } catch {
+    // Purge silencieuse : ne doit jamais bloquer une sauvegarde réussie
   }
 }
 
@@ -131,7 +162,6 @@ export async function createCloudBackup(
     const existing = await listCloudBackups();
     const updatedIndex = [meta, ...existing.filter((b) => b.id !== id)];
     const kept = updatedIndex.slice(0, MAX_CLOUD_BACKUPS);
-    const pruned = updatedIndex.slice(MAX_CLOUD_BACKUPS);
 
     const { error: indexError } = await supabase.from('cmn_shared_state').upsert({
       key: BACKUPS_INDEX_KEY,
@@ -146,16 +176,7 @@ export async function createCloudBackup(
       };
     }
 
-    if (pruned.length > 0) {
-      await Promise.all(
-        pruned.map((old) =>
-          supabase
-            .from('cmn_shared_state')
-            .delete()
-            .eq('key', `${BACKUP_ITEM_PREFIX}${old.id}`)
-        )
-      );
-    }
+    await pruneOrphanBackups(new Set(kept.map((b) => b.id)));
 
     return { ok: true, meta };
   } catch (err) {
