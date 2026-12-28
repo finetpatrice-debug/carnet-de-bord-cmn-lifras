@@ -11,7 +11,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Camera, CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
+import { PrivacyPolicyModal } from '@/components/PrivacyPolicyModal';
+import { Camera, CheckCircle2, KeyRound, Lock, Shield, X } from 'lucide-react';
 
 interface MyProfileModalProps {
   profile: Profile;
@@ -74,6 +75,7 @@ export function MyProfileModal({
     msg: string;
   } | null>(null);
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
   const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault();
@@ -154,8 +156,9 @@ export function MyProfileModal({
   const initials = `${draft.first_name.charAt(0)}${draft.last_name.charAt(0)}`.toUpperCase();
 
   return (
-    <div
-      role="dialog"
+    <>
+      <div
+        role="dialog"
       aria-modal="true"
       aria-label="Mes données personnelles"
       onClick={(e) => {
@@ -507,19 +510,34 @@ export function MyProfileModal({
         </div>
 
         {/* Pied fixe */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-slate-50 px-4 py-3 sm:px-6">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button
-            type="submit"
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-slate-50 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setShowPrivacyModal(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 hover:text-sky-900 hover:underline"
           >
-            <CheckCircle2 className="h-4 w-4" />
-            Enregistrer mes données
-          </Button>
+            <Shield className="h-3.5 w-3.5" />
+            <span>Confidentialité (RGPD)</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              className="bg-emerald-600 text-white hover:bg-emerald-700"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Enregistrer mes données
+            </Button>
+          </div>
         </div>
       </form>
-    </div>
+      </div>
+      <PrivacyPolicyModal
+        open={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
+    </>
   );
 }

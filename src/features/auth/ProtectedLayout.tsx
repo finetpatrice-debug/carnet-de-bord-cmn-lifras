@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAuth } from './AuthContext';
 import { MyProfileModal } from './MyProfileModal';
+import { PrivacyPolicyModal } from '@/components/PrivacyPolicyModal';
 import { isCreatorAccount, useAdminStore } from '@/features/admin/AdminStoreContext';
 import {
   flushOutboxEvaluations,
@@ -111,6 +112,7 @@ export function ProtectedLayout(): React.ReactElement {
   const [isFlushing, setIsFlushing] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
   const [showMyProfileModal, setShowMyProfileModal] = useState<boolean>(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showNotifPanel, setShowNotifPanel] = useState<boolean>(false);
@@ -705,12 +707,26 @@ export function ProtectedLayout(): React.ReactElement {
         />
       )}
 
+      {/* Modale Politique de confidentialité (RGPD) */}
+      <PrivacyPolicyModal
+        open={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
+
       {/* Pied de page réglementaire (PC) */}
       <footer className="hidden md:flex items-center justify-center flex-wrap gap-x-2 gap-y-1 border-t border-slate-200 bg-white px-4 py-2.5 text-center text-xs text-slate-500">
         <span>
           Commission de l’Enseignement LIFRAS — Carnet de Bord Digital CMN ({APP_VERSION}) •
           Moteur certifié Iso-Excel (`src/domain/scoringEngine.ts`) • RLS 100 % activé
         </span>
+        <span aria-hidden="true">•</span>
+        <button
+          type="button"
+          onClick={() => setShowPrivacyModal(true)}
+          className="text-xs font-medium text-sky-700 hover:text-sky-900 hover:underline"
+        >
+          Confidentialité (RGPD)
+        </button>
         <span className="inline-flex items-center gap-1.5 ml-1">
           <span className="text-xs font-medium text-slate-600">By</span>
           <img

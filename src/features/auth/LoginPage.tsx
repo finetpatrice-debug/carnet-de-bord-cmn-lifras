@@ -14,6 +14,7 @@ import {
   resetLoginRateLimit,
 } from '@/services/rateLimitService';
 import { PwaInstallHelper } from '@/components/PwaInstallHelper';
+import { PrivacyPolicyModal } from '@/components/PrivacyPolicyModal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,6 +34,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Shield,
 } from 'lucide-react';
 
 type AuthViewMode = 'SIGN_IN' | 'FIRST_ACCESS' | 'FORGOT_PASSWORD';
@@ -60,6 +62,7 @@ export function LoginPage(): React.ReactElement {
   const [localError, setLocalError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(() =>
     getLoginLockoutRemainingSeconds()
   );
@@ -648,10 +651,48 @@ export function LoginPage(): React.ReactElement {
         </div>
       </div>
 
-      {/* Signature concepteur + badge de version tout en bas centré sur l'écran d'accueil GSM */}
-      <div className="relative z-10 flex md:hidden items-center justify-center gap-2.5 pt-3 pb-1">
+      {/* Signature concepteur + badge de version + RGPD tout en bas centré sur l'écran d'accueil GSM */}
+      <div className="relative z-10 flex flex-col md:hidden items-center justify-center gap-1.5 pt-3 pb-1">
+        <button
+          type="button"
+          onClick={() => setShowPrivacyModal(true)}
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300/90 hover:text-white hover:underline"
+        >
+          <Shield className="h-3 w-3" />
+          <span>Confidentialité (RGPD)</span>
+        </button>
+        <div className="flex items-center justify-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium tracking-wide text-slate-300">
+              By
+            </span>
+            <img
+              src="/logo-dtf.jpg?v=2.0.16"
+              alt="Diving Technical Framework"
+              className="h-8 w-auto rounded border border-sky-400/25 object-contain shadow-sm"
+            />
+          </div>
+          <Badge className="shrink-0 border border-emerald-400/50 bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200 backdrop-blur-sm">
+            {APP_VERSION}
+          </Badge>
+        </div>
+      </div>
+
+      {/* Signature concepteur + RGPD tout en bas à droite sur l'écran d'accueil PC */}
+      <div className="relative z-10 hidden md:flex items-center justify-end gap-3 pt-1 pb-0.5">
+        <button
+          type="button"
+          onClick={() => setShowPrivacyModal(true)}
+          className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-slate-200 backdrop-blur-sm transition hover:bg-slate-950/80 hover:text-white hover:underline"
+        >
+          <Shield className="h-3.5 w-3.5 text-sky-300" />
+          <span>Confidentialité (RGPD)</span>
+        </button>
+        <span className="text-slate-400/70" aria-hidden="true">
+          •
+        </span>
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-medium tracking-wide text-slate-300">
+          <span className="text-xs font-medium tracking-wide text-slate-200 drop-shadow">
             By
           </span>
           <img
@@ -660,10 +701,12 @@ export function LoginPage(): React.ReactElement {
             className="h-8 w-auto rounded border border-sky-400/25 object-contain shadow-sm"
           />
         </div>
-        <Badge className="shrink-0 border border-emerald-400/50 bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200 backdrop-blur-sm">
-          {APP_VERSION}
-        </Badge>
       </div>
+
+      <PrivacyPolicyModal
+        open={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+      />
     </div>
   );
 }
