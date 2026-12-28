@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { APP_VERSION } from '@/domain/referentials';
@@ -7,6 +7,12 @@ import {
   isValidEmail,
   validatePasswordStrength,
 } from '@/domain/formValidation';
+import {
+  formatLockoutMessage,
+  getLoginLockoutRemainingSeconds,
+  recordLoginFailure,
+  resetLoginRateLimit,
+} from '@/services/rateLimitService';
 import { PwaInstallHelper } from '@/components/PwaInstallHelper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +59,24 @@ export function LoginPage(): React.ReactElement {
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const [lockoutSeconds, setLockoutSeconds] = useState<number>(() =>
+    getLoginLockoutRemainingSeconds()
+  );
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      const rem = getLoginLockoutRemainingSeconds();
+      setLockoutSeconds(rem);
+      if (rem === 0) {
+        setLocalError(null);
+      } else {
+        setLocalError(formatLockoutMessage(rem));
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockoutSeconds]);
 
   const switchMode = (nextMode: AuthViewMode): void => {
     setMode(nextMode);
@@ -62,6 +86,13 @@ export function LoginPage(): React.ReactElement {
 
   const handleSignInSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
+    if (honeypot.trim().length > 0) return;
+    const rem = getLoginLockoutRemainingSeconds();
+    if (rem > 0) {
+      setLockoutSeconds(rem);
+      setLocalError(formatLockoutMessage(rem));
+      return;
+    }
     setLocalError(null);
     setInfoMessage(null);
     if (!isValidEmail(email)) {
@@ -75,12 +106,20 @@ export function LoginPage(): React.ReactElement {
     setSubmitting(true);
     const res = await signInWithPassword(email, password);
     setSubmitting(false);
-    if (!res.error) {
-      if (res.role === 'CMN_CANDIDATE') {
-        navigate('/tableau-de-bord');
-      } else {
-        navigate('/evaluations');
+    if (res.error) {
+      const st = recordLoginFailure();
+      if (st.lockedSeconds > 0) {
+        setLockoutSeconds(st.lockedSeconds);
+        setLocalError(formatLockoutMessage(st.lockedSeconds));
       }
+      return;
+    }
+    resetLoginRateLimit();
+    setLockoutSeconds(0);
+    if (res.role === 'CMN_CANDIDATE') {
+      navigate('/tableau-de-bord');
+    } else {
+      navigate('/evaluations');
     }
   };
 
@@ -88,6 +127,13 @@ export function LoginPage(): React.ReactElement {
     e: React.FormEvent
   ): Promise<void> => {
     e.preventDefault();
+    if (honeypot.trim().length > 0) return;
+    const rem = getLoginLockoutRemainingSeconds();
+    if (rem > 0) {
+      setLockoutSeconds(rem);
+      setLocalError(formatLockoutMessage(rem));
+      return;
+    }
     setLocalError(null);
     setInfoMessage(null);
 
@@ -110,10 +156,18 @@ export function LoginPage(): React.ReactElement {
     setSubmitting(false);
 
     if (res.error) {
-      setLocalError(res.error);
+      const st = recordLoginFailure();
+      if (st.lockedSeconds > 0) {
+        setLockoutSeconds(st.lockedSeconds);
+        setLocalError(formatLockoutMessage(st.lockedSeconds));
+      } else {
+        setLocalError(res.error);
+      }
       return;
     }
 
+    resetLoginRateLimit();
+    setLockoutSeconds(0);
     if (res.activatedProfile?.role === 'CMN_CANDIDATE') {
       navigate('/tableau-de-bord');
     } else {
@@ -315,6 +369,16 @@ export function LoginPage(): React.ReactElement {
             {/* 1. MODE CONNEXION */}
             {mode === 'SIGN_IN' && (
               <form onSubmit={(e) => void handleSignInSubmit(e)} className="space-y-3">
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <div className="space-y-1">
                   <label
                     htmlFor="email"
@@ -385,9 +449,17 @@ export function LoginPage(): React.ReactElement {
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full" disabled={submitting}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={submitting || lockoutSeconds > 0}
+                >
                   <Lock className="h-4 w-4" />
-                  {submitting ? 'Connexion en cours...' : 'Se connecter'}
+                  {lockoutSeconds > 0
+                    ? `Patienter (${lockoutSeconds}s)`
+                    : submitting
+                      ? 'Connexion en cours...'
+                      : 'Se connecter'}
                 </Button>
 
                 <div className="pt-1 text-center text-xs text-slate-600">
@@ -409,6 +481,16 @@ export function LoginPage(): React.ReactElement {
                 onSubmit={(e) => void handleFirstAccessSubmit(e)}
                 className="space-y-3"
               >
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <div className="rounded-md border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-900">
                   Seules les adresses e-mail préalablement enregistrées par
                   l’administrateur de l’application peuvent activer un accès. Aucun e-mail
@@ -515,12 +597,14 @@ export function LoginPage(): React.ReactElement {
                 <Button
                   type="submit"
                   className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
-                  disabled={submitting}
+                  disabled={submitting || lockoutSeconds > 0}
                 >
                   <KeyRound className="h-4 w-4" />
-                  {submitting
-                    ? 'Activation en cours...'
-                    : 'Définir mon mot de passe et entrer'}
+                  {lockoutSeconds > 0
+                    ? `Patienter (${lockoutSeconds}s)`
+                    : submitting
+                      ? 'Activation en cours...'
+                      : 'Définir mon mot de passe et entrer'}
                 </Button>
               </form>
             )}
