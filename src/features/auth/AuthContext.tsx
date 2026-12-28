@@ -9,6 +9,7 @@ import {
   verifyAuthorizedPassword,
 } from '@/services/authorizedAccessService';
 import type { Profile, UserRole } from '@/domain/types';
+import { isCreatorAccount } from '@/features/admin/AdminStoreContext';
 
 interface AuthContextValue {
   session: Session | null;
@@ -141,12 +142,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       return;
     }
 
-    // Repli automatique si la politique SELECT RLS sur profiles ou la ligne profiles n'est pas encore créée
-    const emailLower = (userEmail ?? '').toLowerCase();
-    const isMainAdmin =
-      emailLower.includes('finet') ||
-      emailLower.includes('fune') ||
-      emailLower.includes('dtf');
+    // Repli automatique strictement limité au compte concepteur vérifié
+    const isMainAdmin = isCreatorAccount(userEmail, userId);
 
     const metaRole =
       typeof userMeta?.role === 'string' &&
@@ -380,6 +377,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   };
 
   const switchDemoRole = (role: UserRole): void => {
+    // Verrouillé en production dès que Supabase est configuré (empêche toute élévation de rôle)
+    if (isSupabaseConfigured) return;
     saveAuthorizedSession(null);
     setIsDemoMode(true);
     setError(null);

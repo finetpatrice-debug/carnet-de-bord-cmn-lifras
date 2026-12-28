@@ -16,7 +16,34 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function hashPassword(
+const PBKDF2_PREFIX = 'pbkdf2-v1:';
+const PBKDF2_ITERATIONS = 120_000;
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.length % 2 === 0 ? hex : `0${hex}`;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function hashPasswordLegacy(
   email: string,
   password: string
 ): Promise<string> {
@@ -24,17 +51,52 @@ export async function hashPassword(
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const data = new TextEncoder().encode(input);
     const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+    return bytesToHex(new Uint8Array(hashBuffer));
   }
-  // Fallback déterministe si crypto.subtle indisponible (ex. contexte HTTP non-localhost)
   let h = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
   return `fnv-${(h >>> 0).toString(16)}`;
+}
+
+async function derivePbkdf2Hash(
+  email: string,
+  password: string,
+  saltHex: string
+): Promise<string> {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(`${normalizeEmail(email)}:${password}`),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const saltBytes = hexToBytes(saltHex);
+  const derivedBits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes.buffer as ArrayBuffer,
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  return `${PBKDF2_PREFIX}${saltHex}:${bytesToHex(new Uint8Array(derivedBits))}`;
+}
+
+export async function hashPassword(
+  email: string,
+  password: string
+): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle && crypto.getRandomValues) {
+    const salt = new Uint8Array(16);
+    crypto.getRandomValues(salt);
+    return derivePbkdf2Hash(email, password, bytesToHex(salt));
+  }
+  return hashPasswordLegacy(email, password);
 }
 
 function loadLocalCredentials(): AuthorizedCredential[] {
@@ -160,8 +222,27 @@ export async function verifyAuthorizedPassword(
   const creds = await fetchAuthorizedCredentials();
   const entry = creds.find((c) => normalizeEmail(c.email) === norm);
   if (!entry) return 'NO_PASSWORD_SET';
-  const candidateHash = await hashPassword(norm, password);
-  return candidateHash === entry.passwordHash ? 'OK' : 'WRONG_PASSWORD';
+
+  // Nouveau format sécurisé PBKDF2-SHA256 (120 000 itérations + sel aléatoire)
+  if (entry.passwordHash.startsWith(PBKDF2_PREFIX)) {
+    const rest = entry.passwordHash.slice(PBKDF2_PREFIX.length);
+    const [saltHex] = rest.split(':');
+    if (!saltHex || typeof crypto === 'undefined' || !crypto.subtle) {
+      return 'WRONG_PASSWORD';
+    }
+    const derived = await derivePbkdf2Hash(norm, password, saltHex);
+    return constantTimeEqual(derived, entry.passwordHash)
+      ? 'OK'
+      : 'WRONG_PASSWORD';
+  }
+
+  // Ancien format SHA-256 : vérifie puis migre silencieusement vers PBKDF2 dès la connexion réussie
+  const legacyCandidate = await hashPasswordLegacy(norm, password);
+  if (constantTimeEqual(legacyCandidate, entry.passwordHash)) {
+    void setAuthorizedPassword(norm, entry.profileId, password);
+    return 'OK';
+  }
+  return 'WRONG_PASSWORD';
 }
 
 export async function findAuthorizedProfileByEmail(
