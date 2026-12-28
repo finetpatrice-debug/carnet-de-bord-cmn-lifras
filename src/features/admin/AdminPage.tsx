@@ -20,6 +20,7 @@ import {
   loadCloudBackupSnapshot,
   type BackupSnapshotMeta,
 } from '@/services/backupService';
+import { formatFriendlyError } from '@/domain/errorMessages';
 import {
   buildCriterionMappingProposals,
   executeExamReclassification,
@@ -506,7 +507,7 @@ export function AdminPage(): React.ReactElement {
       setReclassifyReason('');
     } catch (err) {
       setReclassifyError(
-        err instanceof Error ? err.message : 'Erreur lors du reclassement.'
+        formatFriendlyError(err, 'Erreur lors du reclassement.')
       );
     }
   };

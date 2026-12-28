@@ -1,4 +1,5 @@
 import { APP_VERSION } from '@/domain/referentials';
+import { formatFriendlyError } from '@/domain/errorMessages';
 import type { Evaluation, EvaluationScore, Profile } from '@/domain/types';
 import { isSupabaseConfigured, supabase } from '@/services/supabaseClient';
 
@@ -123,7 +124,7 @@ export async function createCloudBackup(
     if (snapError) {
       return {
         ok: false,
-        error: `Erreur d’écriture Supabase : ${snapError.message}`,
+        error: `Sauvegarde impossible : ${formatFriendlyError(snapError, 'erreur d’écriture sur le serveur.')}`,
       };
     }
 
@@ -141,7 +142,7 @@ export async function createCloudBackup(
     if (indexError) {
       return {
         ok: false,
-        error: `Snapshot enregistré mais index non mis à jour : ${indexError.message}`,
+        error: `Snapshot enregistré mais index non mis à jour : ${formatFriendlyError(indexError, 'veuillez réessayer.')}`,
       };
     }
 
@@ -160,10 +161,10 @@ export async function createCloudBackup(
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : 'Erreur inattendue lors de la sauvegarde Supabase.',
+      error: formatFriendlyError(
+        err,
+        'Erreur inattendue lors de la sauvegarde Supabase.'
+      ),
     };
   }
 }

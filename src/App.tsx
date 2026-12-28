@@ -6,6 +6,8 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedLayout } from '@/features/auth/ProtectedLayout';
 import { RoleProtectedRoute } from '@/features/auth/RoleProtectedRoute';
 import { AdminStoreProvider } from '@/features/admin/AdminStoreContext';
+import { AppErrorBoundary } from '@/components/AppErrorBoundary';
+import { NotFoundPage } from '@/components/NotFoundPage';
 
 const DashboardPage = lazy(() =>
   import('@/features/dashboard/DashboardPage').then((m) => ({
@@ -76,12 +78,14 @@ export function App(): React.ReactElement {
   }, []);
 
   return (
-    <AuthProvider>
-      <AdminStoreProvider>
-        <BrowserRouter>
-        <Suspense fallback={<RouteLoadingFallback />}>
-        <Routes>
-          <Route path="/connexion" element={<LoginPage />} />
+    <AppErrorBoundary>
+      <AuthProvider>
+        <AdminStoreProvider>
+          <BrowserRouter>
+          <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/tableau-de-bord" replace />} />
+            <Route path="/connexion" element={<LoginPage />} />
 
           <Route element={<ProtectedLayout />}>
             {/* Accessible aux 3 rôles réglementaires */}
@@ -119,12 +123,13 @@ export function App(): React.ReactElement {
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/tableau-de-bord" replace />} />
-        </Routes>
-        </Suspense>
-      </BrowserRouter>
-      </AdminStoreProvider>
-    </AuthProvider>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+          </Suspense>
+        </BrowserRouter>
+        </AdminStoreProvider>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }
 

@@ -8,6 +8,7 @@ import type {
   Profile,
 } from '@/domain/types';
 import { OFFICIAL_CRITERIA, OFFICIAL_EXAM_TYPES } from '@/domain/referentials';
+import { formatFriendlyError } from '@/domain/errorMessages';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { pushAppNotification } from './notificationService';
 
@@ -223,7 +224,10 @@ export async function submitOrQueueEvaluation(
     const localId = await offlineDb.outbox_evaluations.add({
       ...payload,
       sync_status: 'PENDING',
-      last_error: err instanceof Error ? err.message : 'Erreur réseau',
+      last_error: formatFriendlyError(
+        err,
+        'Connexion au serveur impossible. L’évaluation sera synchronisée automatiquement.'
+      ),
     });
     return { mode: 'QUEUED_OFFLINE', localId };
   }
@@ -333,8 +337,10 @@ export async function flushOutboxEvaluations(
     } catch (err) {
       await offlineDb.outbox_evaluations.update(item.localId, {
         sync_status: 'FAILED',
-        last_error:
-          err instanceof Error ? err.message : 'Échec de synchronisation',
+        last_error: formatFriendlyError(
+          err,
+          'Échec temporaire de synchronisation. Nouvelle tentative automatique prévue.'
+        ),
       });
     }
   }
